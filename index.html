@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DUEL – Moderátorský panel (14 sád, 3 kolá)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 18%, rgba(168, 85, 247, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.10), transparent 45%),
+        linear-gradient(160deg, #040814 0%, #091229 48%, #050a18 100%);
+      min-height: 100vh;
+    }
+    .studio-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(9, 14, 28, 0.88) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.75);
+    }
+    .studio-card-active {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25), 0 18px 42px -18px rgba(245, 158, 11, 0.35);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body.audience-mode .mod-only {
+      display: none !important;
+    }
+    /* Kompaktný layout diváckeho módu na jednu obrazovku (bez skrolovania) */
+    body.audience-mode {
+      overflow: hidden;
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+    body.audience-mode .app-shell {
+      height: 100dvh;
+      max-height: 100dvh;
+      min-height: 0;
+      gap: 0.6rem;
+      padding: 0.6rem 1rem;
+      overflow: hidden;
+    }
+    body.audience-mode header.studio-card {
+      padding: 0.5rem 1rem;
+      flex-shrink: 0;
+    }
+    body.audience-mode .scores-section {
+      gap: 0.6rem;
+      flex-shrink: 0;
+    }
+    body.audience-mode .scores-section .studio-card {
+      padding: 0.65rem 1rem;
+    }
+    body.audience-mode .scores-section .mt-3 {
+      margin-top: 0.3rem;
+      padding-top: 0.3rem;
+    }
+    body.audience-mode main.main-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+      overflow: hidden;
+    }
+    body.audience-mode main.main-grid > div {
+      height: 100%;
+      min-height: 0;
+      gap: 0.6rem;
+    }
+    body.audience-mode .question-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: clamp(0.75rem, 1.8vh, 1.4rem);
+      overflow: hidden;
+    }
+    body.audience-mode .question-card .my-4 {
+      margin-top: 0.35rem;
+      margin-bottom: 0.35rem;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    body.audience-mode #questionText {
+      font-size: clamp(1.1rem, 2.3vw, 2.05rem);
+      line-height: 1.28;
+    }
+    body.audience-mode #topicsSection {
+      flex: 0 0 auto;
+      max-height: 36dvh;
+      padding: 0.6rem 0.85rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    body.audience-mode #topicsGrid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.45rem;
+      overflow: hidden;
+    }
+    body.audience-mode #topicsGrid button {
+      padding: 0.42rem 0.55rem;
+      pointer-events: none;
+    }
+    body.audience-mode #topicsGrid button span:first-child {
+      font-size: clamp(0.7rem, 1vw, 0.9rem);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+    body.audience-mode #topicsGrid button span:last-child {
+      margin-top: 0.15rem;
+      font-size: 0.66rem;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-amber-400/30 selection:text-amber-200">
+  <div class="app-shell mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-5 px-4 py-4 sm:px-6 sm:py-6">
+
+    <!-- HORNÁ LIŠTA -->
+    <header class="studio-card flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-3.5">
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 via-indigo-600 to-purple-600 text-lg font-black text-white shadow-lg shadow-indigo-900/50">
+          D
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="gold-gradient text-xl font-black tracking-wider sm:text-2xl">DUEL</h1>
+            <span id="roundBadgeHeader" class="rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              1. kolo
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            <span id="setNameHeader">Sada 1 – Štúdiový Duel</span>
+            <span id="syncIndicator" class="ml-2 inline-flex items-center gap-1 text-emerald-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Sync aktívny
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnOpenAudience" onclick="openAudienceWindow()" class="mod-only flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20 sm:text-sm" title="Otvorí samostatné synchronizované okno pre druhý monitor / TV">
+          <span>🪟</span>
+          <span>Otvoriť okno pre divákov</span>
+        </button>
+
+        <button id="btnViewMode" onclick="toggleViewMode()" class="flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 sm:text-sm">
+          <span>📺</span>
+          <span id="viewModeLabel">Divácky mód</span>
+        </button>
+
+        <button id="btnAudioSettings" onclick="openAudioModal()" class="mod-only flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 sm:text-sm" title="Nahrať vlastné MP3/WAV fanfáry alebo otestovať štúdiové zvuky">
+          <span>🎼</span>
+          <span class="hidden sm:inline">Zvuky (MP3)</span>
+        </button>
+
+        <button id="btnToggleSound" onclick="toggleSound()" class="mod-only flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 sm:text-sm">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel" class="hidden sm:inline">Zvuk</span>
+        </button>
+
+        <button id="btnUndo" onclick="undoLastAction()" disabled class="mod-only flex items-center gap-1 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-sky-400/50 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm">
+          ↩️ <span class="hidden sm:inline">Späť</span>
+        </button>
+
+        <button onclick="openEditorModal()" class="mod-only rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-purple-900/30 transition hover:brightness-110 sm:text-sm">
+          📚 Otázky & Sady (14)
+        </button>
+
+        <button onclick="openResetModal()" class="mod-only rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/60 sm:text-sm">
+          ↻ Nová hra / Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- PREPÍNAČ KÔL -->
+    <nav class="mod-only studio-card flex flex-wrap items-center justify-between gap-2 rounded-2xl p-2">
+      <div class="flex flex-wrap gap-2">
+        <button id="tabRound1" onclick="setRound(1)" class="rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm">
+          1. kolo • Rýchla hra (20 otázok)
+        </button>
+        <button id="tabRound2" onclick="setRound(2)" class="rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm">
+          2. kolo • Výber tém (10×2)
+        </button>
+        <button id="tabRound3" onclick="setRound(3)" class="rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm">
+          3. kolo • Finále (10×1)
+        </button>
+      </div>
+      <div id="round1ModBar" class="flex flex-wrap items-center gap-2">
+        <button id="btnStartRound1" onclick="startRound1Continuous()" class="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-lg shadow-amber-900/30 transition hover:brightness-110">
+          ▶ Štart 1. kola (60 s)
+        </button>
+        <button onclick="judgeRound1(true)" class="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25">
+          +30 €
+        </button>
+        <button onclick="judgeRound1(false)" class="rounded-xl border border-slate-600 bg-slate-900/80 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-rose-400/60">
+          0 €
+        </button>
+        <button onclick="skipRound1ToEnd()" class="rounded-xl border border-sky-400/40 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20">
+          Preskočiť na koniec
+        </button>
+      </div>
+      <div id="statusToast" class="px-2 text-xs text-slate-400">
+        Stav hry sa ukladá a synchronizuje automaticky
+      </div>
+    </nav>
+
+    <!-- SKÓRE SÚŤAŽIACICH -->
+    <section class="scores-section grid grid-cols-1 gap-4 md:grid-cols-2">
+      <!-- Hráč 1 -->
+      <div id="cardP1" onclick="selectActivePlayer(0)" class="studio-card cursor-pointer rounded-2xl p-5 transition">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="mb-1 flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Súťažiaci 1 (A)</span>
+              <span id="badgeActiveP1" class="hidden rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">Na ťahu</span>
+            </div>
+            <input id="nameP1" type="text" value="Martin" onchange="updatePlayerName(0, this.value)" onclick="event.stopPropagation()"
+              class="mod-only w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-xl font-extrabold text-white outline-none transition hover:border-slate-700 focus:border-sky-400/60 focus:bg-slate-900/60 sm:text-2xl" />
+            <div id="nameP1View" class="hidden text-xl font-extrabold text-white sm:text-2xl">Martin</div>
+          </div>
+          <div class="text-right">
+            <div id="scoreP1" class="tabular-nums text-3xl font-black text-white sm:text-4xl">500 €</div>
+            <div id="r1CountP1" class="mt-1 text-xs font-medium text-slate-400">1. kolo: 0 / 10 otázok</div>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/50 pt-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Čas:</span>
+            <span id="timerP1" class="tabular-nums rounded-lg bg-slate-950/70 px-2.5 py-1 text-sm font-bold text-sky-300">45 s</span>
+          </div>
+          <div class="mod-only flex items-center gap-1" onclick="event.stopPropagation()">
+            <button onclick="adjustPlayerScore(0, -100)" class="rounded-lg border border-rose-500/30 bg-rose-950/40 px-2 py-1 text-xs font-bold text-rose-200 hover:bg-rose-900/60">-100</button>
+            <button onclick="adjustPlayerScore(0, -50)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-bold text-slate-300 hover:border-rose-400">-50</button>
+            <button onclick="adjustPlayerScore(0, 50)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-bold text-slate-300 hover:border-emerald-400">+50</button>
+            <button onclick="adjustPlayerScore(0, 100)" class="rounded-lg border border-emerald-500/30 bg-emerald-950/40 px-2 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-900/60">+100</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Stávka:</span>
+            <span id="betBadgeP1" class="tabular-nums rounded-lg bg-amber-500/15 px-2.5 py-1 text-sm font-bold text-amber-300">100 €</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hráč 2 -->
+      <div id="cardP2" onclick="selectActivePlayer(1)" class="studio-card cursor-pointer rounded-2xl p-5 transition">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="mb-1 flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)]"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Súťažiaci 2 (B)</span>
+              <span id="badgeActiveP2" class="hidden rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">Na ťahu</span>
+            </div>
+            <input id="nameP2" type="text" value="Zuzana" onchange="updatePlayerName(1, this.value)" onclick="event.stopPropagation()"
+              class="mod-only w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-xl font-extrabold text-white outline-none transition hover:border-slate-700 focus:border-purple-400/60 focus:bg-slate-900/60 sm:text-2xl" />
+            <div id="nameP2View" class="hidden text-xl font-extrabold text-white sm:text-2xl">Zuzana</div>
+          </div>
+          <div class="text-right">
+            <div id="scoreP2" class="tabular-nums text-3xl font-black text-white sm:text-4xl">500 €</div>
+            <div id="r1CountP2" class="mt-1 text-xs font-medium text-slate-400">1. kolo: 0 / 10 otázok</div>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/50 pt-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Čas:</span>
+            <span id="timerP2" class="tabular-nums rounded-lg bg-slate-950/70 px-2.5 py-1 text-sm font-bold text-purple-300">45 s</span>
+          </div>
+          <div class="mod-only flex items-center gap-1" onclick="event.stopPropagation()">
+            <button onclick="adjustPlayerScore(1, -100)" class="rounded-lg border border-rose-500/30 bg-rose-950/40 px-2 py-1 text-xs font-bold text-rose-200 hover:bg-rose-900/60">-100</button>
+            <button onclick="adjustPlayerScore(1, -50)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-bold text-slate-300 hover:border-rose-400">-50</button>
+            <button onclick="adjustPlayerScore(1, 50)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-bold text-slate-300 hover:border-emerald-400">+50</button>
+            <button onclick="adjustPlayerScore(1, 100)" class="rounded-lg border border-emerald-500/30 bg-emerald-950/40 px-2 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-900/60">+100</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Stávka:</span>
+            <span id="betBadgeP2" class="tabular-nums rounded-lg bg-amber-500/15 px-2.5 py-1 text-sm font-bold text-amber-300">100 €</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HLAVNÁ HRACIA PLOCHA -->
+    <main class="main-grid grid flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
+      <div class="flex flex-col gap-5 lg:col-span-8">
+        <div class="question-card studio-card flex flex-col justify-between rounded-2xl p-6 sm:p-8">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="questionTopicBadge" class="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-200">
+                1. kolo • Rýchla hra
+              </span>
+              <span id="questionNumberBadge" class="rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1 text-xs font-semibold text-slate-300">
+                Otázka 1 / 20
+              </span>
+            </div>
+            <div id="mainTimerBox" class="flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/70 px-3.5 py-1.5">
+              <span class="text-xs font-medium text-slate-400">Časovač</span>
+              <span id="mainTimerDisplay" class="tabular-nums text-xl font-black text-amber-300">45</span>
+              <span class="text-xs text-slate-400">s</span>
+            </div>
+          </div>
+
+          <div class="my-4 flex min-h-[120px] flex-col justify-center">
+            <p id="questionText" class="text-xl font-bold leading-relaxed text-white sm:text-2xl lg:text-3xl">
+              Klikni na „Ďalšia otázka“ alebo vyber tému v 2. a 3. kole.
+            </p>
+          </div>
+
+          <!-- INDÍCIA / ODPOVEĎ -->
+          <div id="answerBox" class="mod-only mt-4 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Správna odpoveď & indícia (len moderátor)</span>
+              <div class="flex items-center gap-2">
+                <button onclick="sendHintToAudience()" class="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25">
+                  💡 Indícia divákom
+                </button>
+                <button onclick="toggleRevealAnswer()" class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
+                  <span id="revealBtnText">Skryť</span>
+                </button>
+              </div>
+            </div>
+            <p id="answerText" class="mt-1.5 text-lg font-bold text-emerald-100">—</p>
+          </div>
+
+          <div id="feedbackBanner" class="mt-4 hidden rounded-xl px-4 py-3 text-center text-sm font-bold tracking-wide"></div>
+        </div>
+
+        <!-- MRIEŽKA TÉM (5×2) PRE 2. A 3. KOLO – VŽDY VIDITEĽNÁ A KLIKATEĽNÁ -->
+        <div id="topicsSection" class="studio-card hidden rounded-2xl p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="topicsTitle" class="text-base font-bold text-white">Výber témy – 2. kolo</h2>
+              <p id="topicsSubtitle" class="text-xs text-slate-400">V každej téme sú 2 otázky.</p>
+            </div>
+            <span class="mod-only text-xs font-semibold text-amber-300">Klikni na tému pre načítanie otázky</span>
+          </div>
+          <div id="topicsGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"></div>
+        </div>
+      </div>
+
+      <!-- PRAVÝ PANEL MODERÁTORA -->
+      <aside class="mod-only flex flex-col gap-5 lg:col-span-4">
+        <div class="studio-card rounded-2xl p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">Časovač</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setTimerPreset(15)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:border-sky-400">15s</button>
+              <button onclick="setTimerPreset(30)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:border-sky-400">30s</button>
+              <button onclick="setTimerPreset(45)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:border-sky-400">45s</button>
+              <button onclick="setTimerPreset(60)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:border-sky-400">60s</button>
+              <button onclick="setTimerPreset(90)" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:border-sky-400">90s</button>
+            </div>
+          </div>
+
+          <div class="mb-3 rounded-xl border border-slate-700/70 bg-slate-950/60 p-3">
+            <label for="customTimerInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Vlastný limit (sekundy, 1–999 s)
+            </label>
+            <div class="flex items-center gap-2">
+              <input id="customTimerInput" type="number" min="1" max="999" value="45"
+                onkeydown="if(event.key==='Enter') applyCustomTimerLimit()"
+                class="tabular-nums w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-amber-300 outline-none focus:border-sky-400" />
+              <button onclick="applyCustomTimerLimit()" class="shrink-0 rounded-xl border border-sky-400/50 bg-sky-500/20 px-3.5 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/30">
+                Použiť
+              </button>
+            </div>
+            <label class="mt-2.5 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input id="applyLimitToBothCheckbox" type="checkbox" checked class="accent-sky-400" />
+              <span>Nastaviť limit obom súťažiacim</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnStartPauseTimer" onclick="toggleTimer()" class="rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-sky-900/30 transition hover:brightness-110">
+              ▶ Spustiť
+            </button>
+            <button onclick="resetCurrentTimer()" class="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-bold text-slate-200 transition hover:border-amber-400/50">
+              ↻ Reset času
+            </button>
+          </div>
+        </div>
+
+        <div class="studio-card rounded-2xl p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">Stávka (vsádzanie)</h3>
+            <span id="activePlayerLabel" class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">Martin</span>
+          </div>
+
+          <input id="betInput" type="number" min="0" step="20" value="100" oninput="updateBetFromInput(this.value)"
+            class="tabular-nums mb-2 w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-lg font-bold text-amber-300 outline-none transition focus:border-amber-400" />
+
+          <label for="betSelect" class="sr-only">Prednastavená stávka</label>
+          <select id="betSelect" onchange="updateBetFromInput(this.value)"
+            class="tabular-nums mb-2.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-amber-300 outline-none focus:border-amber-400">
+            <option value="20">20 €</option>
+            <option value="40">40 €</option>
+            <option value="60">60 €</option>
+            <option value="80">80 €</option>
+            <option value="100" selected>100 €</option>
+            <option value="120">120 €</option>
+            <option value="140">140 €</option>
+            <option value="160">160 €</option>
+            <option value="180">180 €</option>
+            <option value="200">200 €</option>
+            <option value="220">220 €</option>
+            <option value="240">240 €</option>
+            <option value="260">260 €</option>
+            <option value="280">280 €</option>
+            <option value="300">300 €</option>
+            <option value="320">320 €</option>
+            <option value="340">340 €</option>
+            <option value="350">350 €</option>
+          </select>
+
+          <div id="betPresetsContainer" class="flex flex-wrap gap-1.5"></div>
+
+          <div class="mt-4 grid grid-cols-2 gap-2.5 pt-2">
+            <button onclick="judgeAnswer(true)" class="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/30 transition hover:brightness-110">
+              ✓ Správne
+            </button>
+            <button onclick="judgeAnswer(false)" class="rounded-xl bg-gradient-to-r from-rose-500 to-red-600 px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-rose-900/30 transition hover:brightness-110">
+              ✕ Nesprávne
+            </button>
+          </div>
+
+          <div class="mt-3 grid grid-cols-2 gap-2.5">
+            <button onclick="nextQuestion()" class="rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3 py-2.5 text-xs font-bold text-indigo-200 transition hover:bg-indigo-500/25 sm:text-sm">
+              Ďalšia otázka →
+            </button>
+            <button onclick="switchActivePlayer()" class="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400/50 sm:text-sm">
+              ⇄ Prepnúť hráča
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODÁLNE OKNO: NOVÁ HRA / RESET -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="studio-card w-full max-w-md rounded-2xl border border-slate-700 p-6">
+      <div class="mb-4 flex items-center justify-between border-b border-slate-700/60 pb-3">
+        <h3 class="text-lg font-extrabold text-white">↻ Nová hra / Reset</h3>
+        <button onclick="closeResetModal()" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">Počiatočná suma pre oboch hráčov</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 p-3 text-sm font-bold text-white transition has-[:checked]:border-amber-400 has-[:checked]:bg-amber-500/15">
+              <input type="radio" name="resetStartScore" value="500" checked class="accent-amber-400" />
+              <span>500 €</span>
+            </label>
+            <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 p-3 text-sm font-bold text-white transition has-[:checked]:border-amber-400 has-[:checked]:bg-amber-500/15">
+              <input type="radio" name="resetStartScore" value="0" class="accent-amber-400" />
+              <span>0 €</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label for="resetSetSelect" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">Sada otázok pre novú hru</label>
+          <select id="resetSetSelect" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-white outline-none focus:border-sky-400"></select>
+        </div>
+        <div>
+          <label for="resetTimerInput" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">Časový limit pre novú hru (1–999 s)</label>
+          <input id="resetTimerInput" type="number" min="1" max="999" value="45"
+            class="tabular-nums w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-amber-300 outline-none focus:border-sky-400" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeResetModal()" class="rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800">Zrušiť</button>
+          <button onclick="confirmResetGame()" class="rounded-xl bg-gradient-to-r from-rose-500 to-red-600 px-4 py-2 text-sm font-bold text-white hover:brightness-110">Spustiť novú hru</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODÁLNE OKNO: EDITOR OTÁZOK, 14 SÁD A JSON IMPORT/EXPORT -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="studio-card max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-700 p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">📚 Správa balíčkov otázok (14 sád • JSON)</h3>
+          <p class="text-xs text-slate-400">Vyber sadu, vytvor novú prázdnu sadu (20 / 10×2 / 10×1) alebo importuj/exportuj JSON.</p>
+        </div>
+        <button onclick="closeEditorModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+
+      <div class="mb-5 grid grid-cols-1 gap-4 rounded-2xl border border-slate-700/60 bg-slate-950/50 p-4 sm:grid-cols-2">
+        <div>
+          <label for="editorSetSelect" class="mb-1 block text-xs font-semibold text-slate-300">Aktívna sada otázok</label>
+          <select id="editorSetSelect" onchange="switchQuestionSet(this.value)" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-400"></select>
+        </div>
+        <div class="flex flex-wrap items-end gap-2">
+          <button onclick="createEmptyQuestionSet()" class="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25">
+            + Nová prázdna sada
+          </button>
+          <button onclick="exportCurrentSetJSON()" class="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25">
+            ⬇ Export sady
+          </button>
+          <button onclick="exportAllSetsJSON()" class="rounded-xl border border-purple-400/40 bg-purple-500/15 px-3.5 py-2 text-xs font-bold text-purple-200 transition hover:bg-purple-500/25">
+            ⬇ Export všetkých
+          </button>
+          <label class="cursor-pointer rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25">
+            ⬆ Import JSON
+            <input type="file" accept=".json,application/json" onchange="importQuestionsJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="mb-5 rounded-2xl border border-slate-700/60 bg-slate-950/40 p-4">
+        <h4 class="mb-3 text-sm font-bold text-white">Pridať novú otázku</h4>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">Kolo</label>
+            <select id="newQRound" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white">
+              <option value="1">1. kolo (Rýchla hra)</option>
+              <option value="2">2. kolo (Témy)</option>
+              <option value="3">3. kolo (Finále)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-xs text-slate-400">Téma (pre 2. a 3. kolo)</label>
+            <input id="newQTopic" type="text" placeholder="napr. NHL alebo Kukučie vajce" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-xs text-slate-400">Text otázky</label>
+            <input id="newQText" type="text" placeholder="Zadaj otázku..." class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">Správna odpoveď</label>
+            <input id="newQAnswer" type="text" placeholder="Odpoveď..." class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+          </div>
+        </div>
+        <div class="mt-3 flex justify-end">
+          <button onclick="addNewQuestion()" class="rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-2 text-xs font-bold text-white hover:brightness-110">
+            + Pridať do sady
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-2 flex items-center justify-between">
+          <h4 class="text-sm font-bold text-white">Otázky v aktuálnej sade</h4>
+          <span id="editorQuestionCount" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="editorList" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODÁLNE OKNO: VLASTNÉ MP3/WAV ZVUKY & ŠTÚDIOVÉ FANFÁRY -->
+  <div id="audioModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="studio-card max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700 p-6">
+      <div class="mb-4 flex items-center justify-between border-b border-slate-700/60 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">🎼 Fanfáry a vlastné zvuky (MP3 / WAV)</h3>
+          <p class="text-xs text-slate-400">Predvolene hrajú teplé orchestrálne syntézy so štúdiovým dozvukom. Môžeš priradiť vlastné nahrávky.</p>
+        </div>
+        <button onclick="closeAudioModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+      <div id="audioSlotsList" class="space-y-3"></div>
+      <div class="mt-5 flex items-center justify-between border-t border-slate-700/60 pt-4">
+        <button onclick="clearCustomAudio()" class="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-900/60">
+          Obnoviť orchestrálne fanfáry
+        </button>
+        <button onclick="closeAudioModal()" class="rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white hover:brightness-110">
+          Hotovo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. VSTAVANÝCH 14 KONKRÉTNYCH SÁD OTÁZOK (20 / 10x2 / 10x1)
+    // =========================================================
+    function buildDefaultSets() {
+      return {
+        set1: {
+          name: 'Sada 1 – Štúdiový Duel',
+          round1: [
+            { q: 'Ktorá slovenská pohraničná rieka sa vlieva do Dunaja pod hradom Devín na západe Bratislavy?', a: 'Morava' },
+            { q: 'Koľko základných farieb sa tradične rozlišuje v spektre dúhy?', a: '7' },
+            { q: 'Ktorý drahý chemický prvok má v periodickej tabuľke latinskú značku Au?', a: 'Zlato' },
+            { q: 'V ktorom francúzskom meste sídli svetoznáme múzeum umenia Louvre s pyramídou na nádvorí?', a: 'Paríž' },
+            { q: 'Aký je jediný celoštátny úradný jazyk Brazílie, najväčšej krajiny Južnej Ameriky?', a: 'Portugalčina' },
+            { q: 'Koľko minút tvorí presne jednu celú astronomickú hodinu?', a: '60 minút' },
+            { q: 'Ktorý svetadiel je najväčší na Zemi z hľadiska rozlohy aj počtu obyvateľov?', a: 'Ázia' },
+            { q: 'Ako sa volá najvyšší vrch Vysokých Tatier a zároveň celého Slovenska?', a: 'Gerlachovský štít (2 655 m n. m.)' },
+            { q: 'Ktoré mesto ležiace na rieke Vltava je hlavným mestom Českej republiky?', a: 'Praha' },
+            { q: 'Koľko kalendárnych dní má priestupný rok v gregoriánskom kalendári?', a: '366 dní' },
+            { q: 'Aký je presný chemický vzorec molekuly čistej vody?', a: 'H2O' },
+            { q: 'Ktorý svetový oceán je najväčší a zároveň najhlbší na našej planéte?', a: 'Tichý oceán' },
+            { q: 'Ktorý taliansky renesančný umelec namaľoval slávny portrét Mona Lisa?', a: 'Leonardo da Vinci' },
+            { q: 'Koľko strán a vnútorných uhlov má každý geometrický trojuholník?', a: '3' },
+            { q: 'Aký je zaužívaný názov najmenšieho národného parku na Slovensku ležiaceho na hranici s Poľskom?', a: 'Pieninský národný park (PIENAP)' },
+            { q: 'Akou oficiálnou menou sa platí na celom území Japonska?', a: 'Japonský jen (JPY)' },
+            { q: 'Ktorá ázijská krajina predbehla Čínu a stala sa najľudnatejším štátom sveta?', a: 'India' },
+            { q: 'Koľko uhlových stupňov zviera jeden pravý uhol v rovinnej geometrii?', a: '90°' },
+            { q: 'Ktorý chemický prvok v plynnom skupenstve tvorí približne 78 % zemskej atmosféry?', a: 'Dusík' },
+            { q: 'Ktorý ťažký kov je pri bežnej izbovej teplote jediným tekutým kovom?', a: 'Ortuť (Hg)' }
+          ],
+          round2: {
+            'Kukučie vajce': [
+              { q: 'Ktorý z týchto spisovateľov nenapísal slávny román Prelet nad kukučím hniezdom: Ken Kesey alebo Harper Lee?', a: 'Harper Lee' },
+              { q: 'Ktorý z nasledujúcich pojmov nepatrí medzi geologické útvary, ale ide o banskú chodbu: štóla alebo kotlina?', a: 'Štóla' }
+            ],
+            'Chémia': [
+              { q: 'Ktorý ušľachtilý kov má v periodickej tabuľke chemických prvkov značku Ag odvodenú z latinského argentum?', a: 'Striebro' },
+              { q: 'Ktorý plyn je nevyhnutnou súčasťou horenia a tvorí približne pätinu zemskej atmosféry?', a: 'Kyslík (O2)' }
+            ],
+            'Fyzikálne veličiny': [
+              { q: 'Ako sa volá základná jednotka elektrického prúdu v medzinárodnej sústave SI?', a: 'Ampér (A)' },
+              { q: 'Ktorá fyzikálna veličina sa vypočíta ako podiel prejdenej dráhy a času?', a: 'Rýchlosť (v)' }
+            ],
+            'Stalo sa v tom roku': [
+              { q: 'V ktorom roku došlo k pádu Berlínskeho múru, ktorý symbolizoval koniec studenej vojny v Európe?', a: '1989' },
+              { q: 'V ktorom roku uskutočnili astronauti misie Apollo 11 prvé pilotované pristátie na Mesiaci?', a: '1969' }
+            ],
+            'Slovenské dejiny': [
+              { q: 'V ktorom roku vznikla prvá Československá republika po rozpade Rakúsko-Uhorska?', a: '1918' },
+              { q: 'Ktorý politik bol vo februári 1993 zvolený za historicky prvého prezidenta samostatnej Slovenskej republiky?', a: 'Michal Kováč' }
+            ],
+            'Geografia Európy': [
+              { q: 'Na ktorom veľkom severoeurópskom polostrove ležia štáty Nórsko a Švédsko?', a: 'Škandinávsky polostrov' },
+              { q: 'Ktorá rieka preteká cez hlavné mesto Spojeného kráľovstva, Londýn?', a: 'Temža' }
+            ],
+            'Film a TV': [
+              { q: 'Ktorý slovenský režisér nakrútil spolu s Elmarom Klosom oscarovú drámu Obchod na korze?', a: 'Ján Kadár' },
+              { q: 'V ktorom kalifornskom meste sa každoročne koná slávnostné odovzdávanie filmových cien Oscar?', a: 'Los Angeles (Hollywood)' }
+            ],
+            'Literatúra': [
+              { q: 'Ktorý francúzsky pilot a spisovateľ napísal poetickú knihu Malý princ?', a: 'Antoine de Saint-Exupéry' },
+              { q: 'Ktorý britský spisovateľ napísal slávny dystopický román 1984?', a: 'George Orwell' }
+            ],
+            'Šport': [
+              { q: 'V akom pravidelnom časovom intervale sa konajú letné olympijské hry?', a: 'Každé 4 roky' },
+              { q: 'Koľko hráčov jedného tímu vrátane brankára môže byť v ľadovom hokeji súčasne na ľade pri plnom počte?', a: '6 hráčov' }
+            ],
+            'Gastronómia': [
+              { q: 'Z akej základnej zeleniny sa pripravuje tradičné slovenské cesto na bryndzové halušky?', a: 'Zo surových strúhaných zemiakov' },
+              { q: 'Z ktorej prímorskej európskej krajiny pochádza tradičný biely syr feta vyrábaný z ovčieho a kozieho mlieka?', a: 'Grécko' }
+            ]
+          },
+          round3: {
+            'Mytológia': [{ q: 'Ako sa volá najvyšší boh gréckeho panteónu, ktorý vládne oblohe a bleskom z hory Olymp?', a: 'Zeus' }],
+            'Astronómia': [{ q: 'Ako sa nazýva špirálovitá galaxia, v ktorej sa nachádza celá naša slnečná sústava?', a: 'Mliečna cesta' }],
+            'Ekonomika': [{ q: 'Čo vyjadruje známa makroekonomická skratka HDP používaná na meranie výkonu ekonomiky?', a: 'Hrubý domáci produkt' }],
+            'Jazykoveda': [{ q: 'Ako sa nazýva vedná disciplína jazykovedy, ktorá skúma historický pôvod a vývoj slov?', a: 'Etymológia' }],
+            'Výtvarné umenie': [{ q: 'Ktorý španielsky kubistický maliar je autorom slávneho protivojnového obrazu Guernica?', a: 'Pablo Picasso' }],
+            'Všeobecný prehľad': [{ q: 'Koľko presných kalendárnych rokov tvorí jedno historické storočie?', a: '100 rokov' }],
+            'Doprava': [{ q: 'Po ktorom významnom slovenskom generálovi a letcovi je pomenované medzinárodné letisko v Bratislave?', a: 'Milan Rastislav Štefánik' }],
+            'Právo a štát': [{ q: 'Koľko poslancov zasadáva v Národnej rade Slovenskej republiky po voľbách?', a: '150 poslancov' }],
+            'Zdravie': [{ q: 'Ktorý dôležitý vitamín sa prirodzene tvorí v ľudskej koži pri vystavení slnečnému žiareniu?', a: 'Vitamín D' }],
+            'Hudba': [{ q: 'Ktorý taliansky barokový skladateľ skomponoval slávny cyklus husľových koncertov Štyri ročné obdobia?', a: 'Antonio Vivaldi' }]
+          }
+        },
+        set2: {
+          name: 'Sada 2 – Duel Špeciál',
+          round1: [
+            { q: 'Ktorý druh ovocia tvorí ikonické nahryznuté logo technologickej spoločnosti Apple?', a: 'Jablko' },
+            { q: 'Ktorý ostrovný štát vo východnej Ázii je známy ako krajina vychádzajúceho slnka?', a: 'Japonsko' },
+            { q: 'Ktorý jemný taliansky krémový syr tvorí základ tradičného dezertu tiramisu?', a: 'Mascarpone' },
+            { q: 'Koľko kariet obsahuje štandardný balíček hracích kariet bez žolíkov?', a: '52 kariet' },
+            { q: 'Ktorý známy komiksový superhrdina stráca svoje nadľudské schopnosti pri kontakte s kryptonitom?', a: 'Superman' },
+            { q: 'Ktorá veľká mačkovitá šelma je v kultúre a rozprávkach prezývaná kráľ zvierat alebo džungle?', a: 'Lev' },
+            { q: 'Ako sa volá najvyšší vrch sveta ležiaci v pohorí Himaláje na hranici Nepálu a Tibetu?', a: 'Mount Everest (8 848,86 m n. m.)' },
+            { q: 'Ktorému európskemu hlavnému mestu sa od staroveku hovorí Večné mesto?', a: 'Rím' },
+            { q: 'Koľko kráčavých nôh má každý zdravý zástupca pavúkovcov?', a: '8 nôh' },
+            { q: 'Ako sa volá hlavný hrdina talianskej rozprávky od Carla Collodiho, ktorému pri klamstve rastie nos?', a: 'Pinocchio' },
+            { q: 'Aká oficiálna mena sa používa vo Švajčiarsku napriek tomu, že susedí s krajinami eurozóny?', a: 'Švajčiarsky frank (CHF)' },
+            { q: 'Ktorý klávesový hudobný nástroj vydáva zvuk pomocou kladiviek udierajúcich do strún?', a: 'Klavír' },
+            { q: 'Ktorý mesiac v roku má ako jediný menej ako tridsať dní?', a: 'Február' },
+            { q: 'Ktorý kontinent na južnej pologuli je najchladnejším a najveternejším miestom na Zemi?', a: 'Antarktída' },
+            { q: 'Ktorá sekundárna farba vznikne rovnomerným zmiešaním modrej a žltej farby?', a: 'Zelená' },
+            { q: 'Koľko vrcholov má pravidelná geometrická kocka?', a: '8 vrcholov' },
+            { q: 'Ktorý lesklý biely kov má v periodickej tabuľke chemických prvkov značku Ag?', a: 'Striebro' },
+            { q: 'Koľko sekúnd presne trvá jedna celá minúta?', a: '60 sekúnd' },
+            { q: 'Koľko blanitých krídel má dospelá vážka?', a: '4 krídla (2 páry)' },
+            { q: 'Ktorá planéta slnečnej sústavy obieha po dráhe najbližšie k Slnku?', a: 'Merkúr' }
+          ],
+          round2: {
+            'NHL': [
+              { q: 'Ktorý kanadský klub NHL získal v histórii najvyšší počet Stanley Cupov?', a: 'Montreal Canadiens (24 titulov)' },
+              { q: 'Koľko minút čistého hracieho času trvá jedna tretina zápasu v zámorskej NHL?', a: '20 minút' }
+            ],
+            'UEFA': [
+              { q: 'Ako sa nazýva najprestížnejšia európska klubová futbalová súťaž organizovaná federáciou UEFA?', a: 'Liga majstrov UEFA (Champions League)' },
+              { q: 'V ktorom roku sa konal historicky prvý finálový turnaj majstrovstiev Európy vo futbale vo Francúzsku?', a: '1960' }
+            ],
+            'Ľudovít Štúr': [
+              { q: 'V ktorej obci neďaleko Bánoviec nad Bebravou sa v roku 1815 narodil Ľudovít Štúr?', a: 'Uhrovec' },
+              { q: 'Ako sa volali prvé slovenské politické noviny, ktoré začal Ľudovít Štúr vydávať v roku 1845?', a: 'Slovenskje národňje novini' }
+            ],
+            'Chemické vzorce': [
+              { q: 'Aký je presný chemický vzorec štipľavého plynu amoniaku (čpavku)?', a: 'NH3' },
+              { q: 'Aký chemický vzorec má jedna z najpoužívanejších silných priemyselných kyselín – kyselina sírová?', a: 'H2SO4' }
+            ],
+            'Z kuchyne': [
+              { q: 'Ktoré mimoriadne drahé korenie sa získava ručným zberom čneliek kvetu krókus?', a: 'Šafran' },
+              { q: 'Na aký účel sa v gastronómii používa vodný kúpeľ nazývaný bain-marie?', a: 'Na šetrné zahrievanie alebo roztápanie surovín (napr. čokolády)' }
+            ],
+            'Školstvo': [
+              { q: 'Ako sa po latinsky volá slávna obrazová učebnica Jana Amosa Komenského z roku 1658?', a: 'Orbis pictus (Svet v obrazoch)' },
+              { q: 'Čo presne znamená skratka VŠMU označujúca prestížnu bratislavskú umeleckú školu?', a: 'Vysoká škola múzických umení' }
+            ],
+            'Deti': [
+              { q: 'Ako sa volá veselý chlapec s vrtuľou na chrbte z knižky od švédskej autorky Astrid Lindgrenovej?', a: 'Karlsson zo strechy' },
+              { q: 'Ako sa nazýva tradičná japonská technika skladania papiera do tvaru zvierat a kvetov?', a: 'Origami' }
+            ],
+            'Rozprávky': [
+              { q: 'V ktorej známej slovenskej ľudovej rozprávke otec vyženie dcéru Marušku, lebo mu povie, že ho má rada ako soľ?', a: 'Soľ nad zlato' },
+              { q: 'Koľko trpaslíkov prichýlilo Snehulienku v ich lesnom domčeku podľa rozprávky bratov Grimmovcov?', a: '7 trpaslíkov' }
+            ],
+            'Autori kníh': [
+              { q: 'Ktorý ruský spisovateľ je autorom svetoznámeho románu Majster a Margaréta?', a: 'Michail Bulgakov' },
+              { q: 'Ktorý kolumbijský nositeľ Nobelovej ceny napísal magickorealistický román Sto rokov samoty?', a: 'Gabriel García Márquez' }
+            ],
+            'Fyzikálne veličiny': [
+              { q: 'Ako sa volá základná jednotka sily v medzinárodnej sústave SI pomenovaná po anglickom fyzikovi?', a: 'Newton (N)' },
+              { q: 'Ktorá základná jednotka sústavy SI vyjadruje látkové množstvo v chémii a fyzike?', a: 'Mól (mol)' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto pojmov neoznačuje hudobný nástroj: hoboj alebo zenit?', a: 'Zenit (astronomický pojem)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku vznikla samostatná Slovenská republika rozdelením Českej a Slovenskej Federatívnej Republiky?', a: '1993' }],
+            'Slovenské hrady': [{ q: 'Ktorý rozprávkový zámok na hornej Nitre patrí medzi najnavštevovanejšie pamiatky na Slovensku?', a: 'Bojnický zámok' }],
+            'Hlavné mestá': [{ q: 'Ktoré mesto je oficiálnym hlavným mestom Kanady, druhej najväčšej krajiny sveta?', a: 'Ottawa' }],
+            'Seriály': [{ q: 'Ako sa volá fiktívny kontinent so Siedmimi kráľovstvami v seriáli Hra o tróny?', a: 'Západozemie (Westeros)' }],
+            'Hudobné legendy': [{ q: 'Ktorý americký spevák z Memphisu je celosvetovo prezývaný Kráľ rokenrolu?', a: 'Elvis Presley' }],
+            'Vesmír': [{ q: 'Ako sa volá slávny vesmírny ďalekohľad vynesený na obežnú dráhu v roku 1990?', a: 'Hubblov vesmírny teleskop' }],
+            'Zvieracia ríša': [{ q: 'Ktorý inteligentný morský cicavec sa pod vodou orientuje pomocou echolokácie a ultrazvuku?', a: 'Delfín' }],
+            'Severská mytológia': [{ q: 'Ktorý boh hromu v severskej mytológii vládne mocným bojovým kladivom Mjolnir?', a: 'Thor' }],
+            'Vynálezy': [{ q: 'Ktorý škótsky lekár a mikrobiológ objavil v roku 1928 prvé účinné antibiotikum penicilín?', a: 'Alexander Fleming' }]
+          }
+        },
+        set3: {
+          name: 'Sada 3 – Formula & Veda',
+          round1: [
+            { q: 'Ktoré európske hlavné mesto sa rozprestiera na oboch brehoch rieky Vltava?', a: 'Praha' },
+            { q: 'Koľko rovnako dlhých strán má každý pravidelný geometrický štvorec?', a: '4 strany' },
+            { q: 'Ktorý bežný technický kov má v periodickej tabuľke chemických prvkov značku Fe?', a: 'Železo' },
+            { q: 'V ktorej juhoamerickej krajine sa vysoko v Andách nachádza starobylé inkské mesto Machu Picchu?', a: 'Peru' },
+            { q: 'Koľko minút tvorí presne jednu polhodinu?', a: '30 minút' },
+            { q: 'Ktorý svetadiel je najmenší z hľadiska svojej celkovej rozlohy?', a: 'Austrália' },
+            { q: 'Ktoré mesto ležiace na rieke Visla je hlavným mestom Poľskej republiky?', a: 'Varšava' },
+            { q: 'Ktorá plynná planéta slnečnej sústavy je preslávená svojou rozsiahlou sústavou jasných prstencov?', a: 'Saturn' },
+            { q: 'Ktoré rakúske hlavné mesto leží na rieke Dunaj len niekoľko desiatok kilometrov od Bratislavy?', a: 'Viedeň' },
+            { q: 'V ktorej severoafrickej krajine stoja pri Káhire slávne pyramídy v Gíze?', a: 'Egypt' },
+            { q: 'Ktorý svetový oceán obmýva západné pobrežie európskeho kontinentu?', a: 'Atlantický oceán' },
+            { q: 'Ktoré mesto ležiace na Dunaji je hlavným mestom Maďarska?', a: 'Budapešť' },
+            { q: 'Akou oficiálnou menou sa platí na celom území Spojeného kráľovstva?', a: 'Britská libra (GBP)' },
+            { q: 'Ktorá planéta slnečnej sústavy sa v priemere nachádza na svojej dráhe najbližšie k planéte Zem?', a: 'Venuša (priemerne Merkúr)' },
+            { q: 'V ktorom rakúskom meste sa v roku 1756 narodil slávny skladateľ Wolfgang Amadeus Mozart?', a: 'Salzburg' },
+            { q: 'Koľko kalendárnych mesiacov tvorí jeden celý rok?', a: '12 mesiacov' },
+            { q: 'Ktorý prírodný minerál zložený z čistého uhlíka je najtvrdšou známou prírodnou látkou?', a: 'Diamant' },
+            { q: 'Koľko nôh má každý dospelý zástupca triedy hmyzu?', a: '6 nôh (3 páry)' },
+            { q: 'Ktorý severský ostrovný štát má za svoje hlavné mesto najsevernejšiu metropolu sveta Reykjavík?', a: 'Island' },
+            { q: 'Koľko hráčov jedného futbalového tímu vrátane brankára nastupuje do zápasu na ihrisko?', a: '11 hráčov' }
+          ],
+          round2: {
+            'Formula 1': [
+              { q: 'Ktorí dvaja jazdci zdieľajú historický rekord so siedmimi titulmi majstra sveta Formuly 1?', a: 'Michael Schumacher a Lewis Hamilton' },
+              { q: 'V ktorom malom kniežatstve na Azúrovom pobreží sa jazdí najznámejšia mestská Veľká cena F1?', a: 'Monako' }
+            ],
+            'Svetové meny': [
+              { q: 'Aký trojpísmenový medzinárodný bankový kód sa používa pre japonský jen?', a: 'JPY' },
+              { q: 'Akou národnou menou sa platí v juhoamerickej Argentíne?', a: 'Argentínske peso' }
+            ],
+            'Slovenský jazyk': [
+              { q: 'Ako sa odborne nazýva diakritické znamienko v tvare striešky nad písmenom ô?', a: 'Vokáň' },
+              { q: 'Ktorý slovenský gramatický pád sa zisťuje pádovými otázkami komu, čomu?', a: 'Datív (3. pád)' }
+            ],
+            'Korenie a bylinky': [
+              { q: 'Z vnútornej kôry ktorého tropického stromu sa získava pravá sladká škorica?', a: 'Škoricovník cejlónsky' },
+              { q: 'Ktorá aromatická stredomorská bylinka sa tradične sype na pravý grécky šalát a pizzu?', a: 'Oregano (pamajorán obyčajný)' }
+            ],
+            'Počítače': [
+              { q: 'Čo znamená známa počítačová skratka PDF pre dokumenty zachovávajúce vzhľad na každom zariadení?', a: 'Portable Document Format' },
+              { q: 'Koľko jednotlivých bitov tvorí jeden základný bajt (byte) počítačovej pamäte?', a: '8 bitov' }
+            ],
+            'Ľudské telo': [
+              { q: 'Ktorá kosť je najdlhšou, najťažšou a najpevnejšou kosťou v celom ľudskom tele?', a: 'Stehenná kosť (femur)' },
+              { q: 'Ktorý chemický plyn vydychuje človek z pľúc ako odpadový produkt bunkového dýchania?', a: 'Oxid uhličitý (CO2)' }
+            ],
+            'Náboženstvá': [
+              { q: 'Ako sa nazýva ústredná posvätná kniha islamu obsahujúca zjavenia prorokovi Mohamedovi?', a: 'Korán' },
+              { q: 'Ktorý najmenší mestský štát sveta je sídlom pápeža a rímskokatolíckej cirkvi?', a: 'Vatikán' }
+            ],
+            'Divadlo a opera': [
+              { q: 'Ktorý francúzsky skladateľ skomponoval svetoznámu operu Carmen z prostredia Sevilly?', a: 'Georges Bizet' },
+              { q: 'Ako sa nazýva tradičné japonské bábkové divadlo, v ktorom bábky ovládajú traja bábkoherci?', a: 'Bunraku' }
+            ],
+            'Ostrovy sveta': [
+              { q: 'Ktorý arktický ostrov patriaci Dánsku je najväčším ostrovom na svete?', a: 'Grónsko' },
+              { q: 'Na ktorom stredomorskom ostrove sa v meste Ajaccio narodil cisár Napoleon Bonaparte?', a: 'Korzika' }
+            ],
+            'Kovy': [
+              { q: 'Ktorý kov sa pridáva do železa ako hlavná prísada na výrobu nehrdzavejúcej ocele?', a: 'Chróm' },
+              { q: 'Ktorý veľmi tvrdý kov s najvyšším bodom topenia má v periodickej tabuľke značku W?', a: 'Volfrám' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto pojmov neoznačuje hudobný žáner: bossa nova alebo izobara?', a: 'Izobara (meteorologická čiara)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku spustil Mark Zuckerberg na Harvarde sociálnu sieť Facebook?', a: '2004' }],
+            'Jaskyne': [{ q: 'Ktorá slovenská jaskyňa zapísaná v UNESCO patrí medzi najväčšie ľadové jaskyne na svete?', a: 'Dobšinská ľadová jaskyňa' }],
+            'Rieky sveta': [{ q: 'Ktorá najdlhšia africká rieka preteká priamo cez egyptské hlavné mesto Káhira?', a: 'Níl' }],
+            'Animovaný film': [{ q: 'Ako sa volá malá oranžová rybka klaun očkatý, ktorú hľadá jej otec v slávnom filme štúdia Pixar?', a: 'Nemo' }],
+            'Nástroje': [{ q: 'Ktorý obľúbený dychový hudobný nástroj vynašiel v 19. storočí belgický nástrojár Adolphe Sax?', a: 'Saxofón' }],
+            'Mesiace planét': [{ q: 'Ako sa volá najväčší mesiac planéty Saturn, ktorý má hustú atmosféru?', a: 'Titan' }],
+            'Vtáky': [{ q: 'Ktorý malý nelietavý nočný vták je národným symbolom Nového Zélandu?', a: 'Kivi' }],
+            'Rímska mytológia': [{ q: 'Ako sa v rímskej mytológii volá boh vojny, po ktorom je pomenovaná štvrtá planéta od Slnka?', a: 'Mars' }],
+            'Stavby': [{ q: 'V ktorom austrálskom meste stojí svetoznáma budova opery so strechou pripomínajúcou biele plachty?', a: 'Sydney' }]
+          }
+        },
+        set4: {
+          name: 'Sada 4 – Dejiny & Kultúra',
+          round1: [
+            { q: 'V ktorom slovenskom okrese leží rázovitá obec Čičmany preslávená bielymi ornamentmi na dreveniciach?', a: 'Okres Žilina (Rajecká dolina)' },
+            { q: 'Koľko strún má štandardná klasická španielska gitara?', a: '6 strún' },
+            { q: 'Ktorý červenkastý kov dobre vedúci elektrický prúd má v periodickej tabuľke značku Cu?', a: 'Meď' },
+            { q: 'Ktoré mesto ležiace na rieke Liffey je hlavným mestom Írskej republiky?', a: 'Dublin' },
+            { q: 'Koľko minút presne trvá jedna štvrťhodina?', a: '15 minút' },
+            { q: 'Ktorý svetový oceán okolo severného pólu je najmenším a najplytším oceánom na Zemi?', a: 'Severný ľadový oceán' },
+            { q: 'Ktoré mesto je hlavným a najväčším mestom Chorvátskej republiky?', a: 'Záhreb' },
+            { q: 'Akou národnou menou sa platí na celom území Nórskeho kráľovstva?', a: 'Nórska koruna (NOK)' },
+            { q: 'Koľko končatín vrátane klepiet má desaťnožec krab?', a: '10 končatín' },
+            { q: 'Ktorá plynná obria planéta je suverénne najväčšou planétou celej slnečnej sústavy?', a: 'Jupiter' },
+            { q: 'Ktoré európske hlavné mesto pretína slávna francúzska rieka Seina?', a: 'Paríž' },
+            { q: 'Koľko rovnakých hrán má jedna geometrická kocka?', a: '12 hrán' },
+            { q: 'Ktorý veľmi ťažký mäkký kov s latinským názvom plumbum má chemickú značku Pb?', a: 'Olovo' },
+            { q: 'V ktorej krajine sa nad hlavným mestom Atény vypína staroveký pahorok Akropola s chrámom Parthenón?', a: 'Grécko' },
+            { q: 'Koľko hodín trvá jedno celé otočenie Zeme okolo osi v rámci občianskeho dňa?', a: '24 hodín' },
+            { q: 'Ktorý zaľadnený kontinent obklopuje južný geografický pól Zeme?', a: 'Antarktída' },
+            { q: 'Ktoré prístavné mesto je hlavným mestom Dánskeho kráľovstva?', a: 'Kodaň' },
+            { q: 'Akou oficiálnou menou sa platí v susednom Poľsku?', a: 'Poľský zlotý (PLN)' },
+            { q: 'Koľko jednoduchých očí má najčastejšie bežný pavúk na svojej hlavohrudi?', a: '8 očí' },
+            { q: 'Ktorá planéta slnečnej sústavy sa pre svoj hrdzavý povrch bohatý na oxid železa nazýva Červená planéta?', a: 'Mars' }
+          ],
+          round2: {
+            '20. storočie': [
+              { q: 'V ktorom roku sa kapituláciou Nemecka v máji a Japonska v septembri skončila druhá svetová vojna?', a: '1945' },
+              { q: 'Ako sa volala historicky prvá umelá družica Zeme, ktorú Sovietsky zväz vypustil v roku 1957?', a: 'Sputnik 1' }
+            ],
+            'Geografia sveta': [
+              { q: 'Ktorá obrovská piesočná a kamenistá púšť v severnej Afrike je najväčšou horúcou púšťou na svete?', a: 'Sahara' },
+              { q: 'Ktorý veľký ostrovný štát leží v Indickom oceáne východne od pobrežia Mozambiku?', a: 'Madagaskar' }
+            ],
+            'Umenie': [
+              { q: 'Ktorý holandský postimpresionista namaľoval v roku 1889 slávny obraz Hviezdna noc?', a: 'Vincent van Gogh' },
+              { q: 'V ktorom talianskom renesančnom meste je vystavená originálna Michelangelova mramorová socha Dávida?', a: 'Florencia' }
+            ],
+            'Zdravie a telo': [
+              { q: 'Koľko zubov tvorí úplný trvalý chrup zdravého dospelého človeka vrátane zubov múdrosti?', a: '32 zubov' },
+              { q: 'V ktorom najväčšom orgáne ľudského tela vzniká vitamín D pôsobením UVB žiarenia?', a: 'V koži' }
+            ],
+            'Hudobné žánre': [
+              { q: 'V ktorom prístavnom meste amerického štátu Louisiana sa zrodil hudobný žáner jazz?', a: 'New Orleans' },
+              { q: 'Ktorý tradičný dychový nástroj s mechom a píšťalami je neodmysliteľným symbolom Škótska?', a: 'Gajdy' }
+            ],
+            'Slovensko v kocke': [
+              { q: 'V ktorom východoslovenskom meste stojí najväčšia katedrála na Slovensku – gotický Dóm sv. Alžbety?', a: 'Košice' },
+              { q: 'Akou skratkou sa označuje naša prvá profesionálna divadelná scéna založená v roku 1920?', a: 'SND (Slovenské národné divadlo)' }
+            ],
+            'Biológia': [
+              { q: 'Ktorý orgán ľudského tela je najväčší podľa plochy aj celkovej hmotnosti?', a: 'Koža' },
+              { q: 'Ktorá jediná skupina cicavcov na svete je schopná skutočného aktívneho letu?', a: 'Netopiere' }
+            ],
+            'Fyzika': [
+              { q: 'Akú fyzikálnu veličinu meria astronomická jednotka svetelný rok?', a: 'Vzdialenosť (cca 9,46 bilióna km)' },
+              { q: 'Akou približnou rýchlosťou v kilometroch za sekundu sa šíri svetlo vo vákuu?', a: 'Približne 300 000 km/s' }
+            ],
+            'Klasická literatúra': [
+              { q: 'Ako sa volá slávny potulný rytier z La Manchy, ktorého stvoril španielsky spisovateľ Miguel de Cervantes?', a: 'Don Quijote' },
+              { q: 'Ktorý popredný slovenský básnik je autorom básnických zbierok Dotyky a Príťažlivosť?', a: 'Miroslav Válek' }
+            ],
+            'Športové pojmy': [
+              { q: 'V ktorom športe na zelenom ihrisku sa výrazom birdie označuje zahranie jamky jeden úder pod par?', a: 'V golfe' },
+              { q: 'Koľko bodov získa tím v americkom futbale za základné položenie lopty v koncovej zóne (touchdown)?', a: '6 bodov' }
+            ]
+          },
+          round3: {
+            'Filozofia': [{ q: 'Ktorý francúzsky filozof 17. storočia je autorom slávneho výroku „Myslím, teda som“?', a: 'René Descartes' }],
+            'Vesmírne preteky': [{ q: 'Ako sa volal sovietsky kozmonaut, ktorý v apríli 1961 ako prvý človek obletel Zem vo vesmíre?', a: 'Jurij Gagarin' }],
+            'Kvízová klasika': [{ q: 'Koľko svalnatých ramien s prísavkami má typická morská chobotnica?', a: '8 ramien' }],
+            'Technológie': [{ q: 'Čo vyjadruje webová skratka URL označujúca presnú adresu stránky na internete?', a: 'Uniform Resource Locator' }],
+            'Grécka mytológia': [{ q: 'Ktorý titan v gréckej mytológii ukradol bohom oheň a daroval ho ľudstvu?', a: 'Prometeus' }],
+            'Hviezdy': [{ q: 'Ako sa nazýva naša najbližšia hviezda, ktorá je stredom slnečnej sústavy?', a: 'Slnko' }],
+            'Dane': [{ q: 'Čo znamená bežná daňová skratka DPH uvádzaná na pokladničných dokladoch?', a: 'Daň z pridanej hodnoty' }],
+            'Slovenská próza': [{ q: 'Ktorý významný slovenský prozaik napísal známy sociálno-psychologický román Jozef Mak?', a: 'Jozef Cíger Hronský' }],
+            'Prielivy': [{ q: 'Ktorý úzky morský prieliv spája Stredozemné more s Atlantickým oceánom medzi Španielskom a Marokom?', a: 'Gibraltársky prieliv' }],
+            'Basketbal': [{ q: 'Koľko hráčov jedného basketbalového tímu môže byť súčasne na palubovke počas hry?', a: '5 hráčov' }]
+          }
+        },
+        set5: {
+          name: 'Sada 5 – Svet okolo nás',
+          round1: [
+            { q: 'Ako sa volá najvyšší vrch slovenského pohoria Malá Fatra s výškou 1 709 m n. m.?', a: 'Veľký Kriváň' },
+            { q: 'Koľko rovných strán má každý pravidelný geometrický šesťuholník?', a: '6 strán' },
+            { q: 'Ktorý striebristý tekutý kov má chemickú značku Hg odvodenú z gréckeho hydrargyrum?', a: 'Ortuť' },
+            { q: 'Ktoré prístavné mesto pri ústí rieky Tajo je hlavným mestom Portugalska?', a: 'Lisabon' },
+            { q: 'Koľko minút spolu trvá presne jeden a pol hodiny?', a: '90 minút' },
+            { q: 'Ktorý svetový oceán sa rozprestiera južne od ázijského kontinentu medzi Afrikou a Austráliou?', a: 'Indický oceán' },
+            { q: 'Ako sa volá hlavné mesto Slovinska ležiace na rieke Ľubľanica?', a: 'Ľubľana' },
+            { q: 'Akou oficiálnou menou sa platí vo Švédskom kráľovstve?', a: 'Švédska koruna (SEK)' },
+            { q: 'Koľko párov kráčavých končatín vrátane klepiet má morský kôrovec homár?', a: '5 párov (10 končatín)' },
+            { q: 'Ktorá modrastá plynná planéta je ôsmou a najvzdialenejšou planétou od Slnka?', a: 'Neptún' },
+            { q: 'Cez ktoré talianske hlavné mesto preteká historická rieka Tiber?', a: 'Rím' },
+            { q: 'Koľko zhodných štvorcových stien tvorí povrch jednej kocky?', a: '6 stien' },
+            { q: 'Ktorý mäkký kov používaný pri spájkovaní má v periodickej tabuľke značku Sn?', a: 'Cín' },
+            { q: 'V ktorej európskej krajine stojí na Salisburskej planine praveký kamenný monument Stonehenge?', a: 'Spojené kráľovstvo (Anglicko)' },
+            { q: 'Koľko dní trvá jeden bežný neprestupný kalendárny rok?', a: '365 dní' },
+            { q: 'Ktorý svetadiel má spomedzi všetkých kontinentov najväčší počet suverénnych štátov?', a: 'Afrika (54 štátov)' },
+            { q: 'Ktoré severoeurópske mesto pri Fínskom zálive je hlavným mestom Fínska?', a: 'Helsinki' },
+            { q: 'Akou oficiálnou menou sa platí v susednej Českej republike?', a: 'Česká koruna (CZK)' },
+            { q: 'Koľko dutín – predsiení a komôr dokopy – má ľudské srdce?', a: '4 dutiny (2 predsiene a 2 komory)' },
+            { q: 'Ktorá planéta slnečnej sústavy rotuje okolo svojej osi akoby „poležiačky“ so sklonom vyše 90 stupňov?', a: 'Urán' }
+          ],
+          round2: {
+            'Architektúra': [
+              { q: 'V ktorom európskom hlavnom meste sa nachádza známa hodinová veža so zvonom Big Ben?', a: 'Londýn' },
+              { q: 'Ktorý slávny katalánsky architekt navrhol monumentálny chrám Sagrada Família v Barcelone?', a: 'Antoni Gaudí' }
+            ],
+            'Antika': [
+              { q: 'Ako sa v starogréckej mytológii volá boh mora a zemetrasení, ktorého symbolom je trojzubec?', a: 'Poseidón' },
+              { q: 'Ktorý macedónsky kráľ a vojvodca vytvoril v 4. storočí pred Kr. ríšu siahajúcu až po Indiu?', a: 'Alexander Veľký' }
+            ],
+            'Športové legendy': [
+              { q: 'Ktorý legendárny americký basketbalista získal s tímom Chicago Bulls šesť titulov v NBA?', a: 'Michael Jordan' },
+              { q: 'Ktorý slovenský cyklista vyhral rekordných sedemkrát zelený dres na Tour de France?', a: 'Peter Sagan' }
+            ],
+            'Chemické prvky': [
+              { q: 'Ktorý mäkký reaktívny alkalický kov má v periodickej tabuľke chemickú značku Na?', a: 'Sodík' },
+              { q: 'Ktorý chemický prvok zo skupiny alkalických kovov má v tabuľke jednopísmenovú značku K?', a: 'Draslík' }
+            ],
+            'Tance sveta': [
+              { q: 'Z ktorej juhoamerickej krajiny pochádza vášnivý spoločenský tanec tango?', a: 'Argentína (a Uruguaj)' },
+              { q: 'Ako sa nazýva tradičná japonská divadelná forma známa výrazným líčením a pestrými kostýmami?', a: 'Kabuki' }
+            ],
+            'Slovenské hrady a zámky': [
+              { q: 'Ktorý rozsiahly hrad na strmom brale sa týči nad krajským mestom Trenčín?', a: 'Trenčiansky hrad' },
+              { q: 'V ktorom historickom regióne východného Slovenska leží kráľovské mesto Bardejov?', a: 'Šariš' }
+            ],
+            'Zvieratá': [
+              { q: 'Ktorý známy stromový jašter dokáže meniť sfarbenie svojej pokožky podľa nálady a teploty?', a: 'Chameleón' },
+              { q: 'Ktorým typom potravy sa výlučne živí austrálsky vačkovec koala?', a: 'Rastlinnou potravou (listami eukalyptu)' }
+            ],
+            'Rekordy': [
+              { q: 'Ktorá mohutná rieka ústiaca do Kaspického mora je najdlhšou riekou celej Európy?', a: 'Volga' },
+              { q: 'Ako sa volá najvyšší mrakodrap sveta v Dubaji s výškou 828 metrov?', a: 'Burdž Chalífa (Burj Khalifa)' }
+            ],
+            'Móda a dizajn': [
+              { q: 'Ktorý svetový technologický gigant má ako svoje logo minimalistické nahryznuté jablko?', a: 'Apple' },
+              { q: 'Ktorá farba vznikne zmiešaním dvoch základných farieb – azúrovej modrej a žltej?', a: 'Zelená' }
+            ],
+            'Rozprávkové svety': [
+              { q: 'Ako sa volá drevený chlapec vystrúhaný stolárom Geppettom v slávnej talianskej rozprávke?', a: 'Pinocchio' },
+              { q: 'Ako sa po slovensky volá slávny čarodejnícky hrad a škola v knihách o Harrym Potterovi?', a: 'Rokfort' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto pojmov nepatrí do geometrie: kosoštvorec alebo aliterácia?', a: 'Aliterácia (básnický prostriedok)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku sa uskutočnil historicky prvý kozmický let človeka s Jurijom Gagarinom?', a: '1961' }],
+            'Mosty': [{ q: 'V ktorom kalifornskom meste sa klenie slávny oranžovo-červený visutý most Golden Gate?', a: 'San Francisco' }],
+            'Automobily': [{ q: 'Z ktorej škandinávskej krajiny pochádza automobilová značka Volvo?', a: 'Švédsko' }],
+            'Siete': [{ q: 'Aký je bežný zaužívaný názov pre bezdrôtovú technológiu pripojenia k internetu so skratkou Wi-Fi?', a: 'Wireless Fidelity' }],
+            'Skupiny': [{ q: 'Z ktorej európskej krajiny pochádza legendárna popová štvorica ABBA?', a: 'Švédsko' }],
+            'Tunely': [{ q: 'V ktorom roku bol vo Švajčiarsku slávnostne otvorený najdlhší železničný tunel sveta Gotthardský pätný tunel?', a: '2016' }],
+            'Tenis': [{ q: 'Koľko víťazných setov potrebuje muž na výhru v zápase na grandslamovom turnaji?', a: '3 sety' }],
+            'Chémia': [{ q: 'Aký je chemický vzorec bežnej kuchynskej soli (chloridu sodného)?', a: 'NaCl' }],
+            'Fyzika': [{ q: 'Ako sa volá základná jednotka elektrického odporu v sústave SI?', a: 'Ohm (Ω)' }]
+          }
+        },
+        set6: {
+          name: 'Sada 6 – Hudba & Film',
+          round1: [
+            { q: 'Ktoré mesto ležiace v samom srdci Pyrenejského polostrova je hlavným mestom Španielska?', a: 'Madrid' },
+            { q: 'Koľko rovných strán má geometrický päťuholník?', a: '5 strán' },
+            { q: 'Ktorý chemický prvok so silnou reaktivitou s vodou má značku Na?', a: 'Sodík' },
+            { q: 'Cez ktoré nemecké hlavné mesto preteká rieka Spréva?', a: 'Berlín' },
+            { q: 'Koľko sekúnd tvorí presne jednu štvrtinu minúty?', a: '15 sekúnd' },
+            { q: 'Ktorý významný ropný morský záliv leží medzi Saudskou Arábiou a Iránom?', a: 'Perzský záliv' },
+            { q: 'Ktoré historické mesto je hlavným mestom Grécka?', a: 'Atény' },
+            { q: 'Akou národnou menou sa platí na celom území Dánska?', a: 'Dánska koruna (DKK)' },
+            { q: 'Má bežná stonožka naozaj presne sto nôh alebo ich počet kolíše podľa druhu?', a: 'Počet kolíše (typicky menej aj viac ako 100)' },
+            { q: 'Ako sa nazýva jediná prirodzená družica planéty Zem?', a: 'Mesiac' },
+            { q: 'V ktorom talianskom meste stojí monumentálny antický amfiteáter Koloseum?', a: 'Rím' },
+            { q: 'Koľko vnútorných uhlov má každý rovinný trojuholník?', a: '3 uhly' },
+            { q: 'Ktorý chemický prvok dôležitý pre správnu činnosť srdca má značku K?', a: 'Draslík' },
+            { q: 'V ktorej blízkovýchodnej krajine leží skalné mesto Petra vytesané do ružového pieskovca?', a: 'Jordánsko' },
+            { q: 'Koľko celých týždňov obsahuje približne jeden kalendárny rok?', a: '52 týždňov' },
+            { q: 'Ktorý morský prieliv oddeľuje južný cíp Európy od severného pobrežia Afriky?', a: 'Gibraltársky prieliv' },
+            { q: 'Ktoré mesto je hlavným mestom Belgicka a sídlom hlavných inštitúcií Európskej únie?', a: 'Brusel' },
+            { q: 'Akou oficiálnou menou sa platí v Kanade?', a: 'Kanadský dolár (CAD)' },
+            { q: 'Koľko trvalých zubov má dospelý človek v úplnom chrupe?', a: '32 zubov' },
+            { q: 'Ktorý najľahší chemický prvok tvorí približne tri štvrtiny hmotnosti Slnka?', a: 'Vodík' }
+          ],
+          round2: {
+            'Filmové hity': [
+              { q: 'Ktorý novozélandský režisér nakrútil oscarovú filmovú trilógiu Pán prsteňov?', a: 'Peter Jackson' },
+              { q: 'Ako sa presne volal legendárny zaoceánsky parník, ktorý sa potopil v apríli 1912 na svojej prvej plavbe?', a: 'RMS Titanic' }
+            ],
+            'Svetová kuchyňa': [
+              { q: 'Z ktorej európskej krajiny pochádza tradičné ryžové jedlo paella pripravované na širokej panvici?', a: 'Španielsko' },
+              { q: 'V ktorom južnotalianskom meste vznikla klasická pizza Margherita s paradajkami, mozzarellou a bazalkou?', a: 'Neapol (Taliansko)' }
+            ],
+            'Filmové ceny': [
+              { q: 'Ktoré tri filmy zdieľajú rekord so ziskom 11 Oscarov za jediný film?', a: 'Ben Hur, Titanic a Návrat kráľa' },
+              { q: 'Ako sa volá hlavná cena udeľovaná najlepšiemu filmu na filmovom festivale v Benátkach?', a: 'Zlatý lev' }
+            ],
+            'Hudobné teórie': [
+              { q: 'Koľko bielych a čiernych klávesov má dohromady štandardný koncertný klavír?', a: '88 klávesov' },
+              { q: 'Ktorý tón nasleduje bezprostredne po tóne C v základnej diatonickej stupnici C dur?', a: 'D' }
+            ],
+            'Slovenský film': [
+              { q: 'Ktorý slovenský režisér nakrútil obľúbenú filmovú komédiu Pacho, hybský zbojník?', a: 'Martin Ťapák' },
+              { q: 'Ktorý režisér natočil v roku 1962 prelomový slovenský film Slnko v sieti?', a: 'Štefan Uher' }
+            ],
+            'Televízia': [
+              { q: 'Ktoré slovo v slovenskom aj anglickom jazyku zastupuje bežná skratka TV?', a: 'Televízia (television)' },
+              { q: 'Ako sa volá známy európsky analógový štandard pre farebné televízne vysielanie?', a: 'PAL' }
+            ],
+            'Divadelné žánre': [
+              { q: 'Ako sa nazýva tradičná talianska improvizovaná komédia s typizovanými maskami a postavami?', a: "Commedia dell'arte" },
+              { q: 'Ktorý starogrécky dramatik napísal známu antickú tragédiu Antigona?', a: 'Sofokles' }
+            ],
+            'Zvuk a technika': [
+              { q: 'V ktorej logaritmickej jednotke sa najčastejšie vyjadruje úroveň hlasitosti zvuku?', a: 'Decibel (dB)' },
+              { q: 'Ako sa volá základná jednotka frekvencie zvukového vlnenia v sústave SI?', a: 'Hertz (Hz)' }
+            ],
+            'Skladatelia': [
+              { q: 'Ktorý nemecký skladateľ dokončil svoju slávnu Deviatu symfóniu s Ódou na radosť v stave úplnej hluchoty?', a: 'Ludwig van Beethoven' },
+              { q: 'Ktorý rakúsky hudobný génius skomponoval operu Čarovná flauta?', a: 'Wolfgang Amadeus Mozart' }
+            ],
+            'Kultové hlášky': [
+              { q: 'Z ktorej svetoznámej sci-fi ságy pochádza známy pozdrav „Nech ťa sprevádza Sila“?', a: 'Star Wars (Hviezdne vojny)' },
+              { q: 'Ktorý slávny filmový kyborg povedal kultovú vetu „I\'ll be back“ (Ešte sa vrátim)?', a: 'Terminátor' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto nástrojov nepatrí medzi dychové hudobné nástroje: fagot alebo violončelo?', a: 'Violončelo (sláčikový nástroj)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku mala v amerických kinách premiéru prvá časť ságy Hviezdne vojny?', a: '1977' }],
+            'Animácia': [{ q: 'Ktoré hollywoodske filmové štúdio vyprodukovalo populárnu sériu animovaných filmov o zelenom obrovi Shrekovi?', a: 'DreamWorks Animation' }],
+            'České komédie': [{ q: 'Ktorý český režisér nakrútil v roku 1999 kultovú komédiu Pelíšky?', a: 'Jan Hřebejk' }],
+            'Speváci': [{ q: 'Ktorý americký spevák, tanečník a autor albumu Thriller bol prezývaný Kráľ popu?', a: 'Michael Jackson' }],
+            'Nástroje': [{ q: 'Ktorý najrozšírenejší strunový brnkací nástroj má v štandardnej verzii presne šesť strún?', a: 'Gitara' }],
+            'Festivaly': [{ q: 'V ktorom západoslovenskom meste sa na letisku každoročne koná hudobný festival Pohoda?', a: 'Trenčín' }],
+            'Značky': [{ q: 'Ako sa volá slávne české gramofónové vydavateľstvo založené v roku 1932?', a: 'Supraphon' }],
+            'Muzikály': [{ q: 'Ktorý britský skladateľ vytvoril svetoznáme muzikály Fantóm opery a Mačky?', a: 'Andrew Lloyd Webber' }],
+            'Rozhlas': [{ q: 'Pod ktorú verejnoprávnu inštitúciu na Slovensku patrí okruh Rádio Slovensko?', a: 'STVR (Slovenská televízia a rozhlas)' }]
+          }
+        },
+        set7: {
+          name: 'Sada 7 – Príroda & Veda',
+          round1: [
+            { q: 'Ktoré historické mesto ležiace v oblasti Lazio je hlavným mestom Talianska?', a: 'Rím' },
+            { q: 'Koľko rovných strán má geometrický osemuholník?', a: '8 strán' },
+            { q: 'Ktorý dôležitý stavebný prvok kostí a zubov má v tabuľke značku Ca?', a: 'Vápnik' },
+            { q: 'Cez ktoré veľké prístavné mesto v severnom Nemecku preteká rieka Labe?', a: 'Hamburg (aj Drážďany)' },
+            { q: 'Koľko minút trvajú presne dve celé hodiny?', a: '120 minút' },
+            { q: 'Ktoré bezodtokové slané jazero na hranici Izraela a Jordánska je najslanšou vodnou plochou svojho druhu?', a: 'Mŕtve more' },
+            { q: 'Ktoré mesto je hlavným a najväčším mestom Rumunska?', a: 'Bukurešť' },
+            { q: 'Akou oficiálnou menou sa platí na celom území Austrálie?', a: 'Austrálsky dolár (AUD)' },
+            { q: 'Koľko prstov má človek bežne dokopy na oboch horných končatinách?', a: '10 prstov' },
+            { q: 'Ktorý kontinent je najmenším kontinentom na Zemi?', a: 'Austrália' },
+            { q: 'V ktorom talianskom meste v Toskánsku sa nachádza svetoznáma Šikmá veža?', a: 'Pisa' },
+            { q: 'Koľko uhlopriečok spájajúcich protiľahlé vrcholy má každý štvorec?', a: '2 uhlopriečky' },
+            { q: 'Ktorý ľahký kov dôležitý pre ľudské svaly a nervy má značku Mg?', a: 'Horčík' },
+            { q: 'V ktorej krajine juhovýchodnej Ázie leží monumentálny chrámový komplex Angkor Wat?', a: 'Kambodža' },
+            { q: 'Koľko desaťročí (dekád) tvorí jedno celé storočie?', a: '10 dekád' },
+            { q: 'Ktorý veľký juhoeurópsky polostrov tvoria štáty Španielsko a Portugalsko?', a: 'Pyrenejský polostrov' },
+            { q: 'Ktoré mesto známe svojimi vodnými kanálmi je hlavným mestom Holandska?', a: 'Amsterdam' },
+            { q: 'Akou oficiálnou menou sa platí v severoamerickom Mexiku?', a: 'Mexické peso (MXN)' },
+            { q: 'Koľko párov rebier tvorí hrudný kôš zdravého dospelého človeka?', a: '12 párov (24 rebier)' },
+            { q: 'Ktorá planéta slnečnej sústavy má najnižšiu nameranú teplotu atmosféry?', a: 'Urán' }
+          ],
+          round2: {
+            'Botanika': [
+              { q: 'Ako sa volá parazitická tropická rastlina s obrovským červenkastým kvetom považovaným za najväčší na svete?', a: 'Raflézia (Rafflesia arnoldii)' },
+              { q: 'Ktorý jediný domáci európsky ihličnatý strom na jeseň zhadzuje všetky svoje ihlice?', a: 'Smrekovec opadavý' }
+            ],
+            'Zoológia': [
+              { q: 'Ktorá mačkovitá šelma dokáže na krátku vzdialenosť vyvinúť najvyššiu rýchlosť na súši?', a: 'Gepard štíhly' },
+              { q: 'Ktorý morský cicavec je najväčším živočíchom, aký kedy žil na planéte Zem?', a: 'Vráskavec obrovský (plejtvák obrovský)' }
+            ],
+            'Meteorológia': [
+              { q: 'Ako sa nazýva meteorologický prístroj určený na meranie atmosférického tlaku?', a: 'Barometer' },
+              { q: 'V akej základnej dĺžkovej jednotke sa v predpovediach počasia udáva úhrn dažďových zrážok?', a: 'V milimetroch (mm)' }
+            ],
+            'Geológia': [
+              { q: 'Aké číselné označenie má najtvrdší minerál diamant na desaťstupňovej Mohsovej stupnici tvrdosti?', a: '10' },
+              { q: 'Ako sa nazýva lesklé čierne prírodné sopečné sklo vznikajúce rýchlym ochladením lávy?', a: 'Obsidián' }
+            ],
+            'Ekológia': [
+              { q: 'Čo vyjadruje v energetike a ekológii často používaná skratka OZE?', a: 'Obnoviteľné zdroje energie' },
+              { q: 'Ako sa nazýva proces, pri ktorom zelené rastliny menia svetelnú energiu na chemickú a uvoľňujú kyslík?', a: 'Fotosyntéza' }
+            ],
+            'Chémia v praxi': [
+              { q: 'Aký je jednoduchý chemický vzorec jednej molekuly čistej vody?', a: 'H2O' },
+              { q: 'Aký je slovenský názov plynnej zlúčeniny so vzorcom CO2?', a: 'Oxid uhličitý' }
+            ],
+            'Astronómia': [
+              { q: 'Ktorá plynná planéta má zo všetkých planét slnečnej sústavy najvýraznejšiu sústavu prstencov?', a: 'Saturn' },
+              { q: 'Ktorá kamenná planéta sa nachádza najbližšie k nášmu Slnku?', a: 'Merkúr' }
+            ],
+            'Mikrobiológia': [
+              { q: 'Ktorý škótsky vedec v roku 1928 objavil penicilín v plesni na Petriho miske?', a: 'Alexander Fleming' },
+              { q: 'Sú baktérie jednobunkové alebo mnohobunkové živé organizmy?', a: 'Jednobunkové organizmy' }
+            ],
+            'Fyzikálne zákony': [
+              { q: 'Ktorý anglický fyzik a matematik sformuloval zákon všeobecnej gravitácie?', a: 'Isaac Newton' },
+              { q: 'Ktorý slávny fyzik vytvoril špeciálnu a všeobecnú teóriu relativity?', a: 'Albert Einstein' }
+            ],
+            'Matematika': [
+              { q: 'Aká je hodnota Ludolfovho čísla pí zaokrúhlená na dve desatinné miesta?', a: '3,14' },
+              { q: 'Ktoré jediné párne číslo na svete patrí medzi prvočísla?', a: '2' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto plynov nepatrí medzi vzácne plyny: neón alebo chlór?', a: 'Chlór (halogén)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku objavil nemecký fyzik Wilhelm Conrad Röntgen lúče X nazvané po ňom?', a: '1895' }],
+            'Sopky': [{ q: 'Ktorá činná talianska sopka neďaleko Neapola pochovala v roku 79 antické mesto Pompeje?', a: 'Vezuv' }],
+            'Oceány': [{ q: 'Ako sa volá najhlbšia známa podmorská priekopa na Zemi v Tichom oceáne?', a: 'Mariánska priekopa' }],
+            'Minerály': [{ q: 'Aký je odborný mineralogický názov pre prírodnú kamennú soľ (NaCl)?', a: 'Halit' }],
+            'Huby': [{ q: 'Ako sa nazýva obľúbený rod jedlých húb vyznačujúci sa rúrkovitým výtrusorodým rúškom pod klobúkom?', a: 'Hríb' }],
+            'Rastliny': [{ q: 'Ktorá sukulentná liečivá rastlina má hrubé listy plné upokojujúceho gélu na popáleniny?', a: 'Aloe vera' }],
+            'Planéty': [{ q: 'Ktorá planéta našej sústavy dostala meno po rímskom bohovi vojny pre svoju červenú farbu?', a: 'Mars' }],
+            'Jednotky': [{ q: 'Ako sa volá odvodená jednotka tlaku v sústave SI pomenovaná po francúzskom vedcovi?', a: 'Pascal (Pa)' }],
+            'Veda': [{ q: 'Ako sa odborne nazýva vedný odbor skúmajúci atmosféru a predpovedanie počasia?', a: 'Meteorológia' }]
+          }
+        },
+        set8: {
+          name: 'Sada 8 – Šport & Svet',
+          round1: [
+            { q: 'Ktoré mesto rozložené na štrnástich ostrovoch je hlavným mestom Švédska?', a: 'Štokholm' },
+            { q: 'Koľko rovných strán má geometrický sedemuholník?', a: '7 strán' },
+            { q: 'Ktorý ľahký striebristobiely kov často používaný v letectve má značku Al?', a: 'Hliník' },
+            { q: 'Cez ktoré krajské mesto na Považí preteká najdlhšia slovenská rieka Váh?', a: 'Žilina alebo Trenčín' },
+            { q: 'Koľko sekúnd presne trvá jedna polminúta?', a: '30 sekúnd' },
+            { q: 'Ktoré obrovské more v západnom Tichomorí patrí medzi najväčšie okrajové moria sveta?', a: 'Filipínske alebo Juhočínske more' },
+            { q: 'Ktoré mesto ležiace pod pohorím Vitoša je hlavným mestom Bulharska?', a: 'Sofia' },
+            { q: 'Akou oficiálnou menou sa platí na území Indie?', a: 'Indická rupia (INR)' },
+            { q: 'Koľko svalnatých ramien má typická chobotnica?', a: '8 ramien' },
+            { q: 'Ako sa volá najvyšší vodopád na svete nachádzajúci sa vo Venezuele?', a: 'Salto Ángel (Angel Falls)' },
+            { q: 'V ktorom európskom hlavnom meste stojí slávna klasicistická Brandenburská brána?', a: 'Berlín' },
+            { q: 'Koľko rovných strán má geometrický desaťuholník?', a: '10 strán' },
+            { q: 'Ktorý modrobiely kov používaný na ochranu železa pred hrdzou má značku Zn?', a: 'Zinok' },
+            { q: 'V ktorej stredoamerickej krajine na polostrove Yucatán leží mayské mesto Chichén Itzá?', a: 'Mexiko' },
+            { q: 'Koľko presných kalendárnych rokov tvorí jedno celé tisícročie (milénium)?', a: '1 000 rokov' },
+            { q: 'Ktorý známy prieliv oddeľuje južné pobrežie Anglicka od severného Francúzska?', a: 'Lamanšský prieliv (La Manche)' },
+            { q: 'Ktoré mesto ležiace na rieke Aare plní funkciu hlavného mesta Švajčiarska?', a: 'Bern' },
+            { q: 'Akou oficiálnou menou sa platí v najväčšej krajine Južnej Ameriky, Brazílii?', a: 'Brazílsky real (BRL)' },
+            { q: 'Koľko pľúcnych lalokov tvorí pravé pľúco dospelého človeka?', a: '3 laloky' },
+            { q: 'Ktorý ostrov ležiaci pri špičke talianskej „čižmy“ je najväčším ostrovom Stredozemného mora?', a: 'Sicília' }
+          ],
+          round2: {
+            'Futbal': [
+              { q: 'Koľko hráčov jedného futbalového mužstva vrátane brankára hrá na ihrisku?', a: '11 hráčov' },
+              { q: 'Ako sa nazýva prestížne ocenenie Zlatá lopta udeľované najlepšiemu futbalistovi sveta?', a: "Ballon d'Or" }
+            ],
+            'Hokej': [
+              { q: 'Koľko minút trvá celý štandardný hokejový zápas v čistom hracom čase bez predĺženia?', a: '60 minút' },
+              { q: 'Koľko korčuliarov v poli bez brankára smie mať hokejový tím na ľade pri hre v plnom počte?', a: '5 hráčov v poli' }
+            ],
+            'Atletika': [
+              { q: 'Aká je presná oficiálna dĺžka olympijského maratónskeho behu v kilometroch?', a: '42,195 km' },
+              { q: 'Koľko prekážok musí prekonať atlét na trati v behu na 400 metrov cez prekážky?', a: '10 prekážok' }
+            ],
+            'Olympijské hry': [
+              { q: 'Koľko vzájomne prepletených kruhov rôznych farieb tvorí symbol olympijských hier?', a: '5 kruhov' },
+              { q: 'Ako znie tradičné latinské olympijské motto v preklade „Rýchlejšie, vyššie, silnejšie“?', a: 'Citius, altius, fortius' }
+            ],
+            'Tenis': [
+              { q: 'Ako sa nazýva slávny antukový grandslamový turnaj konaný každoročne v Paríži?', a: 'Roland Garros' },
+              { q: 'Na akom špecifickom prírodnom povrchu sa hrá najslávnejší tenisový turnaj Wimbledon?', a: 'Na tráve' }
+            ],
+            'Cyklistika': [
+              { q: 'Ktorý cyklista na pretekoch Tour de France má právo nosiť legendárny žltý dres?', a: 'Priebežný líder celkového poradia' },
+              { q: 'Ako sa nazýva cyklistická disciplína, v ktorej jazdci súťažia jednotlivo proti stopkám?', a: 'Časovka' }
+            ],
+            'Zimné športy': [
+              { q: 'Ktoré dve zimné športové disciplíny sa spájajú v napínavom biatlone?', a: 'Beh na lyžiach a streľba' },
+              { q: 'Z akej stavby štartujú športovci v olympijskej disciplíne skoky na lyžiach?', a: 'Zo skokanského mostíka' }
+            ],
+            'Bojové športy': [
+              { q: 'Akú farbu má majstrovský opasok v japonskom bojovom umení karate?', a: 'Čierny opasok' },
+              { q: 'Aký presný geometrický tvar má bojový priestor boxerského ringu?', a: 'Tvar štvorca' }
+            ],
+            'Motoršport': [
+              { q: 'Ako sa volajú najťažšie vytrvalostné diaľkové preteky púšťami pôvodne z Paríža?', a: 'Rely Dakar' },
+              { q: 'Ktorý taliansky výrobca dodáva pneumatiky pre všetky tímy šampionátu Formuly 1?', a: 'Pirelli' }
+            ],
+            'Šach': [
+              { q: 'Koľko striedavo bielych a čiernych štvorcových políčok obsahuje šachovnica?', a: '64 políčok (8×8)' },
+              { q: 'Ktorá figúra v šachu je najdôležitejšia, pretože jej matom sa celá hra končí?', a: 'Kráľ' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto športov nepatrí do programu olympijských hier: curling alebo šípky?', a: 'Šípky' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku sa v juhoslovanskom Sarajeve konali zimné olympijské hry?', a: '1984' }],
+            'Štadióny': [{ q: 'V ktorom brazílskom veľkomeste stojí legendárny futbalový štadión Maracanã?', a: 'Rio de Janeiro' }],
+            'Trofeje': [{ q: 'Za víťazstvo v play-off ktorej prestížnej severoamerickej ligy sa udeľuje Stanley Cup?', a: 'NHL (ľadový hokej)' }],
+            'Slovenskí olympionici': [{ q: 'Ktorý slovenský vodný slalomár získal na OH 2008 v Pekingu svoju druhú zlatú medailu v C1?', a: 'Michal Martikán' }],
+            'Plávanie': [{ q: 'Ktorý plavecký štýl sa vyznačuje súčasným záberom oboch rúk nad hladinou a vlnivým pohybom nôh?', a: 'Motýlik (delfín)' }],
+            'Golf': [{ q: 'Čo presne vyjadruje v golfe pojem „par ihriska“ alebo „par jamky“?', a: 'Štandardný očakávaný počet úderov' }],
+            'Basketbal': [{ q: 'V akej výške nad palubovkou je upevnená kovová obruč basketbalového koša?', a: '3,05 metra' }],
+            'Volejbal': [{ q: 'Do koľkých víťazných bodov sa hrá štandardný volejbalový set (okrem skráteného piateho)?', a: 'Do 25 bodov' }],
+            'Športové právo': [{ q: 'Akou štvorpísmenovou skratkou sa označuje Svetová antidopingová agentúra?', a: 'WADA' }]
+          }
+        },
+        set9: {
+          name: 'Sada 9 – Slovensko & Regióny',
+          round1: [
+            { q: 'Ktoré mesto pri fjorde na juhu krajiny je hlavným mestom Nórska?', a: 'Oslo' },
+            { q: 'Koľko rovných strán má geometrický dvanásťuholník?', a: '12 strán' },
+            { q: 'Ktorý žltozelený halogénový plyn používaný na dezinfekciu vody má značku Cl?', a: 'Chlór' },
+            { q: 'Cez ktoré dve známe stredoslovenské mestá preteká rieka Hron?', a: 'Banská Bystrica a Zvolen' },
+            { q: 'Koľko minút trvá presne tri štvrtiny hodiny?', a: '45 minút' },
+            { q: 'Ktoré sibírske jazero je najhlbším sladkovodným jazerom na celej planéte?', a: 'Bajkalské jazero' },
+            { q: 'Ktoré mesto ležiace na rieke Dneper je hlavným mestom Ukrajiny?', a: 'Kyjev' },
+            { q: 'Akou oficiálnou menou sa platí v Južnej Kórei?', a: 'Juhokórejský won (KRW)' },
+            { q: 'Koľko nôh má každý zdravý kôň?', a: '4 nohy' },
+            { q: 'Ktorá mohutná rieka je najdlhšou a najvodnatejšou riekou Južnej Ameriky?', a: 'Amazonka' },
+            { q: 'V ktorom gréckom meste stojí antický chrám Parthenón?', a: 'Atény' },
+            { q: 'Koľko stien má geometrický štvorboký hranol (napr. kváder)?', a: '6 stien' },
+            { q: 'Ktorý vzácny plyn využívaný v svietiacich reklamných trubiciach má značku Ne?', a: 'Neón' },
+            { q: 'Súčasťou ktorého východoafrického štátu je historické mesto Stone Town na ostrove Zanzibar?', a: 'Tanzánia' },
+            { q: 'Koľko kalendárnych dní má mesiac február v priestupnom roku?', a: '29 dní' },
+            { q: 'Ktorý známy polostrov v tvare čižmy tvorí väčšinu pevninského územia Talianska?', a: 'Apeninský polostrov' },
+            { q: 'Ktoré mesto je hlavným a najväčším mestom Rakúska?', a: 'Viedeň' },
+            { q: 'Akou oficiálnou menou sa platí na území Turecka?', a: 'Turecká líra (TRY)' },
+            { q: 'Koľko hlavných priedušiek vedie vzduch z priedušnice do ľavého a pravého pľúca?', a: '2 hlavné priedušky' },
+            { q: 'Ktorý zo svetových oceánov zaberá takmer tretinu celého povrchu Zeme?', a: 'Tichý oceán' }
+          ],
+          round2: {
+            'Tatry': [
+              { q: 'Ako sa volá najvyšší štít Vysokých Tatier ležiaci mimo hlavného hrebeňa?', a: 'Gerlachovský štít' },
+              { q: 'Ktoré známe tatranské pleso leží pri obci Štrba v nadmorskej výške 1 346 metrov?', a: 'Štrbské pleso' }
+            ],
+            'Pamiatky UNESCO': [
+              { q: 'V ktorej obci pri Bardejove stojí známy drevený rímskokatolícky kostolík sv. Františka z Assisi?', a: 'Hervartov' },
+              { q: 'Nad ktorým spišským mestom sa rozprestiera rozsiahly komplex Spišského hradu?', a: 'Spišské Podhradie' }
+            ],
+            'Folklór': [
+              { q: 'V ktorej liptovskej obci sa pod Kriváňom každoročne koná najväčší slovenský folklórny festival?', a: 'Východná' },
+              { q: 'Ktorý dlhý slovenský pastiersky dychový nástroj je zapísaný na zozname nehmotného dedičstva UNESCO?', a: 'Fujara' }
+            ],
+            'Kúpele': [
+              { q: 'Ktorou prírodnou liečivou zložkou spolu s termálnou vodou sú svetoznáme kúpele Piešťany?', a: 'Sírnym liečivým bahnom' },
+              { q: 'Pri ktorom historickom meste na severovýchode Slovenska ležia známe Bardejovské Kúpele?', a: 'Bardejov' }
+            ],
+            'Rieky SR': [
+              { q: 'Ktorá rieka vznikajúca sútokom Bieleho a Čierneho pri Kráľovej Lehote je najdlhšou riekou na Slovensku?', a: 'Váh' },
+              { q: 'Ktorá východoslovenská rieka preteká cez metropolu Košice?', a: 'Hornád' }
+            ],
+            'Mestá SR': [
+              { q: 'Ktorému stredoslovenskému krajskému mestu sa hovorí mesto pod Urpínom?', a: 'Banská Bystrica' },
+              { q: 'V ktorej kysuckej obci stojí jediný slovenský drevený orloj na svete?', a: 'Stará Bystrica' }
+            ],
+            'Tradície': [
+              { q: 'Ako sa na Slovensku nazýva tradičný veľkonočný zvyk spojený s polievaním vodou a šibaním prútikom?', a: 'Oblievačka a šibačka' },
+              { q: 'Ktorý vždyzelený symbol Vianoc si rodiny zdobia na Štedrý deň?', a: 'Vianočný stromček' }
+            ],
+            'Hory SR': [
+              { q: 'V ktorom slovenskom pohorí leží opradený vrch Kráľova hoľa s vysokým televíznym vysielačom?', a: 'Nízke Tatry' },
+              { q: 'Ktoré pohorie v strednom Slovensku má za svoj najvyšší vrch sopečné Sitno?', a: 'Štiavnické vrchy' }
+            ],
+            'Osobnosti SR': [
+              { q: 'Ktorý slovenský štúrovský básnik napísal najdlhšiu ľúbostnú báseň na svete – Marína?', a: 'Andrej Sládkovič' },
+              { q: 'Ktorý slovenský spisovateľ, básnik a evanjelický kňaz je autorom známej knihy Maroško?', a: 'Martin Rázus' }
+            ],
+            'Národné parky': [
+              { q: 'Čo znamená skratka TANAP označujúca najstarší národný park na Slovensku?', a: 'Tatranský národný park' },
+              { q: 'Ktorý slovenský národný park sa ukrýva pod skratkou NAPANT?', a: 'Národný park Nízke Tatry' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktorý z týchto krajov nepatrí medzi samosprávne kraje Slovenska: Trenčiansky alebo Karlovarský?', a: 'Karlovarský (český kraj)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku vstúpila Slovenská republika spolu s ďalšími deviatimi štátmi do Európskej únie?', a: '2004' }],
+            'Jazerá': [{ q: 'Ako sa volá najväčšie a najhlbšie prírodné jazero na slovenskej strane Vysokých Tatier?', a: 'Veľké Hincovo pleso' }],
+            'Doprava SR': [{ q: 'Ktoré dve najväčšie slovenské mestá má kompletne prepojiť diaľnica D1?', a: 'Bratislavu a Košice' }],
+            'Erb a vlajka': [{ q: 'Ktoré tri historické pohoria symbolizuje modré trojvršie v slovenskom štátnom znaku?', a: 'Tatra, Fatra a Mátra' }],
+            'Hranice SR': [{ q: 'S ktorým susedným štátom má Slovenská republika svoju najdlhšiu štátnu hranicu (655 km)?', a: 'Maďarsko (severná s Poľskom je 541 km)' }],
+            'Syrárstvo': [{ q: 'Ako sa volá tradičný slovenský mäkký ovčí syr s chráneným zemepisným označením?', a: 'Bryndza' }],
+            'Múzeá': [{ q: 'Čo znamená skratka SNM v názve našej najväčšej múzejnej inštitúcie?', a: 'Slovenské národné múzeum' }],
+            'Hady SR': [{ q: 'Ktorý jediný jedovatý druh hada žije voľne v prírode na území Slovenska?', a: 'Vretenica severná (obyčajná)' }],
+            'Čas': [{ q: 'V ktorom štandardnom zimnom časovom pásme leží celé územie Slovenskej republiky?', a: 'Stredoeurópsky čas (SEČ / UTC+1)' }]
+          }
+        },
+        set10: {
+          name: 'Sada 10 – Finále & Mix',
+          round1: [
+            { q: 'Ktoré prístavné mesto pri Baltskom mori je hlavným mestom Fínska?', a: 'Helsinki' },
+            { q: 'Koľko pravých vnútorných uhlov má každý geometrický štvorec?', a: '4 pravé uhly' },
+            { q: 'Ktorý ľahký vzácny plyn používaný na plnenie balónov má značku He?', a: 'Hélium' },
+            { q: 'Cez ktoré starobylé krajské mesto pod vrchom Zobor preteká rieka Nitra?', a: 'Nitra' },
+            { q: 'Koľko hodín presne tvorí jednu polovicu celého dňa?', a: '12 hodín' },
+            { q: 'Ktoré severoamerické jazero je najväčším sladkovodným jazerom na svete podľa plochy?', a: 'Horné jazero (Lake Superior)' },
+            { q: 'Ktoré historické prístavné mesto je hlavným mestom Estónska?', a: 'Tallinn' },
+            { q: 'Akou oficiálnou menou sa platí na celom území Thajska?', a: 'Thajský baht (THB)' },
+            { q: 'Koľko nôh má bežná domáca sliepka?', a: '2 nohy' },
+            { q: 'Ktorá mohutná rieka je najdlhšou riekou afrického kontinentu?', a: 'Níl' },
+            { q: 'V ktorom španielskom meste stojí svetoznáma bazilika Sagrada Família?', a: 'Barcelona' },
+            { q: 'Koľko vrcholov má pravidelný štvorboký ihlan (pyramída)?', a: '5 vrcholov' },
+            { q: 'Ktorý vzácny plyn tvoriaci takmer 1 % zemskej atmosféry má značku Ar?', a: 'Argón' },
+            { q: 'V ktorej juhoeurópskej krajine leží slávny maurský palác Alhambra pri meste Granada?', a: 'Španielsko' },
+            { q: 'Koľko kalendárnych dní má jarný mesiac apríl?', a: '30 dní' },
+            { q: 'Ktorý veľký juhovýchodný európsky polostrov zahŕňa Grécko, Bulharsko či Albánsko?', a: 'Balkánsky polostrov' },
+            { q: 'Ktoré mesto ležiace na rieke Daugava je hlavným mestom Lotyšska?', a: 'Riga' },
+            { q: 'Akou oficiálnou menou sa platí v severoafrickom Egypte?', a: 'Egyptská libra (EGP)' },
+            { q: 'Koľko obličiek sa bežne nachádza v tele zdravého človeka?', a: '2 obličky' },
+            { q: 'Ako sa volá najhlbší známy oceánsky príkop na Zemi ležiaci v Tichom oceáne?', a: 'Mariánska priekopa' }
+          ],
+          round2: {
+            'Logika': [
+              { q: 'Ktoré číslo logicky nasleduje v geometrickej postupnosti 2, 4, 8, 16?', a: '32' },
+              { q: 'Aký zlomok dostaneme, keď vypočítame presnú polovicu z jednej polovice?', a: '1/4 (jedna štvrtina)' }
+            ],
+            'Citáty': [
+              { q: 'Ktorému starogréckemu filozofovi sa pripisuje slávny výrok „Viem, že nič neviem“?', a: 'Sokrates' },
+              { q: 'Ktorý rímsky vojvodca vyslovil pred prekročením rieky Rubikon slová „Kocky sú hodené“?', a: 'Julius Caesar' }
+            ],
+            'Skratky': [
+              { q: 'Ktorú medzinárodnú obrannú organizáciu označuje štvorpísmenová skratka NATO?', a: 'Severoatlantická aliancia' },
+              { q: 'Aký je presný slovenský názov celosvetovej organizácie so skratkou OSN?', a: 'Organizácia Spojených národov' }
+            ],
+            'Vynálezy': [
+              { q: 'Ktorý nemecký zlatník vynašiel v 15. storočí v Európe kníhtlač s pohyblivými literami?', a: 'Johannes Gutenberg' },
+              { q: 'Ktorý americký vynálezca je najviac spájaný s patentom a masovým rozšírením elektrickej žiarovky?', a: 'Thomas Alva Edison' }
+            ],
+            'Krajiny': [
+              { q: 'Ktorá západoeurópska krajina je celosvetovo preslávená pestovaním tulipánov a veternými mlynmi?', a: 'Holandsko' },
+              { q: 'Na ktorom kontinente žijú voľne v prírode vačkovce kengury?', a: 'Austrália' }
+            ],
+            'Jazyky': [
+              { q: 'Ktorý jazyk má suverénne najviac rodených hovoriacich na celom svete?', a: 'Mandarínska čínština' },
+              { q: 'Koľko základných písmen bez diakritických znamienok obsahuje moderná anglická latinka?', a: '26 písmen' }
+            ],
+            'Farby': [
+              { q: 'Ktorá farba je na farebnom kruhu priamou doplnkovou (komplementárnou) farbou k modrej?', a: 'Oranžová' },
+              { q: 'Akou výraznou drahokamovou farbou sa vyznačuje vzácny prírodný minerál smaragd?', a: 'Zelenou farbou' }
+            ],
+            'Kalendár': [
+              { q: 'Ktorý mesiac otvára každý nový kalendárny rok?', a: 'Január' },
+              { q: 'Ktorým zimným mesiacom sa uzatvára celý kalendárny rok?', a: 'December' }
+            ],
+            'Stavby sveta': [
+              { q: 'V ktorom európskom hlavnom meste sa týči železná dominanta Eiffelova veža?', a: 'Paríž' },
+              { q: 'V ktorom talianskom meste stojí monumentálny antický amfiteáter Koloseum?', a: 'Rím' }
+            ],
+            'Bonusové témy': [
+              { q: 'Ktoré mesto je hlavným mestom ostrovného štátu Island?', a: 'Reykjavík' },
+              { q: 'Ktorá planéta je svojím objemom najväčšou planétou slnečnej sústavy?', a: 'Jupiter' }
+            ]
+          },
+          round3: {
+            'Kukučie vajce': [{ q: 'Ktoré z týchto veľkomiest nie je hlavným mestom štátu: Oslo alebo Sydney?', a: 'Sydney (hlavné mesto Austrálie je Canberra)' }],
+            'Stalo sa v tom roku': [{ q: 'V ktorom roku uskutočnili bratia Wrightovci v Kitty Hawk prvý riadený let motorovým lietadlom?', a: '1903' }],
+            'Rieky': [{ q: 'Ktoré dve obrovské rieky vedú dlhoročný vedecký spor o titul najdlhšej rieky sveta?', a: 'Níl a Amazonka' }],
+            'Púšte': [{ q: 'V ktorej juhoamerickej krajine sa rozprestiera najsuchšia púšť sveta Atacama?', a: 'Čile' }],
+            'Kovy': [{ q: 'Ktorý bežný konštrukčný kov používaný v letectve má spomedzi nich najnižšiu hustotu?', a: 'Hliník' }],
+            'Vesmír': [{ q: 'Ktorá planéta obieha ako tretia v poradí od nášho Slnka?', a: 'Zem' }],
+            'Šport': [{ q: 'Koľko hráčov jedného basketbalového družstva sa nachádza počas hry priamo na palubovke?', a: '5 hráčov' }],
+            'Hudba': [{ q: 'Koľko vodorovných liniek tvorí klasickú modernú notovú osnovu?', a: '5 liniek' }],
+            'Knihy': [{ q: 'Ktorý anglický dramatik napísal slávnu tragédiu o dánskom princovi Hamletovi?', a: 'William Shakespeare' }],
+            'Záver': [{ q: 'Postupuje víťaz televíznej vedomostnej hry DUEL do ďalšieho kola?', a: 'Áno' }]
+          }
+        },
+        set11: {
+          name: 'Sada 11 – Slovenské rekordy a dejiny',
+          round1: [
+            { q: 'V ktorom roku bola v Bratislave otvorená prvá historická budova Slovenského národného divadla na Hviezdoslavovom námestí?', a: '1886' },
+            { q: 'Ktorý slovenský básnik je autorom lyricko-epickej poémy Hájnikova žena a zbierky Krvavé sonety?', a: 'Pavol Országh Hviezdoslav' },
+            { q: 'Ako sa volá najhlbšia známa priepasť v Slovenskom krase dosahujúca hĺbku vyše 180 metrov?', a: 'Priepasť Brázda' },
+            { q: 'V ktorom východoslovenskom krajskom meste sídli Ústavný súd Slovenskej republiky?', a: 'Košice' },
+            { q: 'Ktorá najdlhšia slovenská rieka sa pri meste Komárno vlieva do Dunaja?', a: 'Váh' },
+            { q: 'Ktorý starobylý slovenský hrad sa vypína na sútoku riek Dunaj a Morava nad obcou Devín?', a: 'Hrad Devín' },
+            { q: 'V ktorom roku bol prijatý ústavný zákon o rozdelení federácie a vzniku samostatnej Slovenskej republiky?', a: '1992 (účinnosť 1. 1. 1993)' },
+            { q: 'Ktorý rádioaktívny chemický prvok objavila v roku 1898 Marie Curie-Skłodowská a pomenovala ho po Poľsku?', a: 'Polónium (Po)' },
+            { q: 'Ako sa volá najvyšší vrch sopečného pohoria Poľana s nadmorskou výškou 1 458 metrov?', a: 'Poľana' },
+            { q: 'Ktorý významný slovenský maliar a grafik je známy dielami s pestrými ľudovými motívmi ako Pieseň a práca?', a: 'Ľudovít Fulla' },
+            { q: 'Koľko hlavných obranných kruhových veží (donjonov) dominuje hornému nádvoriu Spišského hradu?', a: '1 hlavný donjon' },
+            { q: 'S ktorým susedným štátom má Slovenská republika svoju najkratšiu štátnu hranicu?', a: 'Ukrajina (97,8 km)' },
+            { q: 'V ktorom východoslovenskom meste sa v súčasnosti koná filmový festival Art Film Fest?', a: 'Košice' },
+            { q: 'Ako sa volá najdlhší v prevádzke otvorený diaľničný tunel na Slovensku na trase D1 medzi Širokým a Beharovcami?', a: 'Tunel Branisko (4 975 m)' },
+            { q: 'Ktorý slovenský cyklista vyhral v roku 2015 v americkom Richmonde svoj prvý titul majstra sveta?', a: 'Peter Sagan' },
+            { q: 'V ktorom roku sa v gréckych Aténach konali prvé novodobé letné olympijské hry?', a: '1896' },
+            { q: 'Ktorá plynná planéta slnečnej sústavy má najväčší počet doteraz potvrdených mesiacov?', a: 'Saturn (vyše 140 mesiacov)' },
+            { q: 'Koľko približne celých dní trvá planéte Zem jeden celý obeh okolo Slnka?', a: '365 dní, 6 hodín a 9 minút' },
+            { q: 'Ktorý slovenský režisér nakrútil spolu s Elmarom Klosom oscarový film Obchod na korze?', a: 'Ján Kadár' },
+            { q: 'Ktorá slovenská rieka vytvára výrazný meander priamo pod hradným bralom v Trenčíne?', a: 'Váh' }
+          ],
+          round2: {
+            'Slovenská architektúra': [
+              { q: 'V ktorom kúpeľnom meste stojí unikátny funkcionalistický Kolonádový most od architekta Emila Belluša?', a: 'Piešťany' },
+              { q: 'Ktorý bratislavský most z roku 1972 nesie na svojom šikmom pylóne vyhliadkovú reštauráciu UFO?', a: 'Most SNP' }
+            ],
+            'Kukučie vajce': [
+              { q: 'Ktoré z týchto miest neleží v Banskobystrickom kraji: Zvolen, Rimavská Sobota alebo Prievidza?', a: 'Prievidza (Trenčiansky kraj)' },
+              { q: 'Ktorý z týchto prvkov nepatrí medzi halogény: fluór, bróm alebo selén?', a: 'Selén' }
+            ],
+            'Stalo sa v tom roku': [
+              { q: 'V ktorom roku bola v Martine slávnostne založená celonárodná kultúrna ustanovizeň Matica slovenská?', a: '1863' },
+              { q: 'V ktorom roku začal v Bratislave pravidelne vysielať Slovenský rozhlas?', a: '1926' }
+            ],
+            'Slovenská príroda': [
+              { q: 'Ktorý slovenský národný park je náš najmladší a bol vyhlásený v roku 2002?', a: 'Národný park Slovenský kras' },
+              { q: 'Ako sa volá najväčšie morénové pleso na slovenskej strane Vysokých Tatier?', a: 'Veľké Hincovo pleso (20,08 ha)' }
+            ],
+            'Fyzikálne konštanty': [
+              { q: 'Aká je bežne používaná zaokrúhlená hodnota gravitačného zrýchlenia na povrchu Zeme v m/s²?', a: '9,81 m/s²' },
+              { q: 'Akou približnou rýchlosťou sa šíri zvuk vo vzduchu pri teplote 20 °C?', a: 'Približne 343 m/s' }
+            ],
+            'Chemické zlúčeniny': [
+              { q: 'Aký je presný chemický vzorec kuchynskej sódy bikarbóny?', a: 'NaHCO3' },
+              { q: 'Ktorá silná kyselina sa prirodzene nachádza v ľudskom žalúdku a pomáha pri trávení?', a: 'Kyselina chlorovodíková (HCl)' }
+            ],
+            'Svetové hlavné mestá': [
+              { q: 'Ktoré vnútrozemské mesto je oficiálnym hlavným mestom Austrálie?', a: 'Canberra' },
+              { q: 'Ktoré moderne vybudované mesto sa stalo v roku 1960 hlavným mestom Brazílie?', a: 'Brasília' }
+            ],
+            'Literárne diela': [
+              { q: 'Ktorý ruský spisovateľ napísal román Zločin a trest s hlavným hrdinom Rodionom Raskoľnikovom?', a: 'Fiodor Michajlovič Dostojevskij' },
+              { q: 'Ktorý belgicko-francúzsky spisovateľ vytvoril literárnu postavu parížskeho komisára Maigreta?', a: 'Georges Simenon' }
+            ],
+            'Hokejové štatistiky': [
+              { q: 'Ktorý slovenský obranca získal v roku 2009 prestížnu Norrisovu trofej pre najlepšieho obrancu NHL?', a: 'Zdeno Chára' },
+              { q: 'V ktorom roku vybojovalo Slovensko vo švédskom Göteborgu svoju jedinú zlatú medailu z MS v hokeji?', a: '2002' }
+            ],
+            'Gastronómia Slovenska': [
+              { q: 'Z ktorých horských oblastí Slovenska pochádza tradičný údený a neúdený syr oštiepok?', a: 'Liptov, Orava, Tatry, Kysuce' },
+              { q: 'Z akého druhu cesta sa tradične pripravuje chránená špecialita skalický trdelník?', a: 'Z kysnutého cesta z hladkej múky' }
+            ]
+          },
+          round3: {
+            'Slovenská numizmatika': [{ q: 'Ktorý štátny motív je vyrazený na národnej strane slovenských jednoeurových a dvojeurových mincí?', a: 'Dvojkríž na trojvrší' }],
+            'Astronómia a sondy': [{ q: 'Ako sa volá vesmírna sonda NASA vypustená v roku 1977, ktorá sa už pohybuje v medzihviezdnom priestore?', a: 'Voyager 1' }],
+            'Operné diela': [{ q: 'Ktorý slávny český skladateľ skomponoval rozprávkovú operu Rusalka?', a: 'Antonín Dvořák' }],
+            'Ekonomické pojmy': [{ q: 'Ako sa v ekonómii odborne nazýva dlhodobý pokles všeobecnej cenovej hladiny?', a: 'Deflácia' }],
+            'Slovenský jazyk – pravopis': [{ q: 'Ako sa presne nazývajú úvodzovky na začiatku priamej reči v slovenskom pravopise?', a: 'Dolné úvodzovky („)' }],
+            'Antické dejiny': [{ q: 'V ktorom roku došlo k ničivému výbuchu sopky Vezuv, ktorý pochoval Pompeje?', a: '79 po Kr.' }],
+            'Technológie': [{ q: 'Ktorý populárny programovací jazyk vytvoril v roku 1991 holandský programátor Guido van Rossum?', a: 'Python' }],
+            'Anatómia človeka': [{ q: 'Koľko krčných stavcov sa nachádza v chrbtici zdravého dospelého človeka?', a: '7 krčných stavcov' }],
+            'Výtvarné techniky': [{ q: 'Ako sa nazýva starobylá maliarska technika nanášania pigmentov na čerstvú vlhkú omietku?', a: 'Freska' }],
+            'Svetová geografia': [{ q: 'Ktorý významný umelý prieplav spája Stredozemné more s Červeným morom?', a: 'Suezský prieplav' }]
+          }
+        },
+        set12: {
+          name: 'Sada 12 – Svetová veda a technika',
+          round1: [
+            { q: 'V ktorom roku uverejnil ruský chemik Dmitrij Mendelejev prvú verziu periodickej tabuľky prvkov?', a: '1869' },
+            { q: 'Ktorý anglický fyzik sformuloval tri zákony pohybu v svojom diele Principia Mathematica?', a: 'Isaac Newton' },
+            { q: 'Ako sa nazýva pevná vonkajšia kamenná obalová vrstva Zeme tvorená kôrou a vrchným plášťom?', a: 'Litosféra' },
+            { q: 'V ktorej odvodenej jednotke sústavy SI sa meria magnetický tok?', a: 'Weber (Wb)' },
+            { q: 'Ktorý vzácny plyn tvorí takmer jedno percento objemu našej atmosféry?', a: 'Argón (Ar)' },
+            { q: 'Ktorý škótsky vedec objavil v roku 1928 antibakteriálne účinky plesne Penicillium notatum?', a: 'Alexander Fleming' },
+            { q: 'Ako sa nazýva viditeľný povrch Slnka, z ktorého k nám prichádza väčšina slnečného svetla?', a: 'Fotosféra' },
+            { q: 'Ktorý taliansky fyzik zostrojil v roku 1800 prvú elektrickú batériu – Voltov stĺp?', a: 'Alessandro Volta' },
+            { q: 'Aký je presný chemický symbol pre kov volfrám, ktorý má najvyšší bod topenia zo všetkých čistých kovov?', a: 'W' },
+            { q: 'V ktorom roku sa uskutočnil historicky prvý štart nosnej rakety Falcon 9 od spoločnosti SpaceX?', a: '2010' },
+            { q: 'Ako sa odborne nazýva priamy prechod látky z pevného do plynného skupenstva bez topenia?', a: 'Sublimácia' },
+            { q: 'Ktorý anglický lekár zaviedol v roku 1796 prvé účinné očkovanie proti pravým kiahňam?', a: 'Edward Jenner' },
+            { q: 'Akú hodnotu v stupňoch Celzia má absolútna fyzikálna nula?', a: '-273,15 °C' },
+            { q: 'Ktorá bunková organela zabezpečuje bunkové dýchanie a prezýva sa elektráreň bunky?', a: 'Mitochondria' },
+            { q: 'V ktorom roku zverejnili James Watson a Francis Crick model štruktúry dvojzávitnice DNA?', a: '1953' },
+            { q: 'Ktorý fyzik získal v roku 1921 Nobelovu cenu za vysvetlenie fotoelektrického javu?', a: 'Albert Einstein' },
+            { q: 'Ako sa odborne nazýva prístroj používaný v meteorológii na meranie rýchlosti vetra?', a: 'Anemometer' },
+            { q: 'Ktorý štvorväzbový chemický prvok s atómovým číslom 6 tvorí základ všetkých organických zlúčenín?', a: 'Uhlík (C)' },
+            { q: 'Koľko chromozómov sa bežne nachádza v jadre jednej ľudskej telovej bunky?', a: '46 chromozómov (23 párov)' },
+            { q: 'Ktorý ťažký kov so značkou Pb sa pre svoju vysokú hustotu používa na tienenie röntgenového žiarenia?', a: 'Olovo' }
+          ],
+          round2: {
+            'Nobelove ceny': [
+              { q: 'Ktorá poľsko-francúzska vedkyňa získala ako prvá osoba dve Nobelove ceny v dvoch rôznych vedách?', a: 'Marie Curie-Skłodowská' },
+              { q: 'V ktorom švédskom hlavnom meste sa odovzdávajú Nobelove ceny za vedu a literatúru?', a: 'Štokholm' }
+            ],
+            'Kukučie vajce': [
+              { q: 'Ktorý z týchto vynálezov nepochádza od Nikolu Teslu: indukčný motor, telefón alebo Teslov transformátor?', a: 'Telefón (Alexander Graham Bell)' },
+              { q: 'Ktorý z týchto prvkov nepatrí medzi alkalické kovy: lítium, cézium alebo vápnik?', a: 'Vápnik' }
+            ],
+            'Stalo sa v tom roku': [
+              { q: 'V ktorom roku vypustil Sovietsky zväz na obežnú dráhu prvú umelú družicu Sputnik 1?', a: '1957' },
+              { q: 'V ktorom roku bola pri Ženeve založená Európska organizácia pre jadrový výskum CERN?', a: '1954' }
+            ],
+            'Informatika': [
+              { q: 'Ktorú kľúčovú súčasť počítača označuje trojpísmenová skratka CPU?', a: 'Central Processing Unit (procesor)' },
+              { q: 'Ktorá anglická matematička sa považuje za prvú programátorku v histórii?', a: 'Ada Lovelace' }
+            ],
+            'Botanika': [
+              { q: 'Ako sa nazýva zelené farbivo v rastlinách nevyhnutné pre zachytávanie svetla pri fotosyntéze?', a: 'Chlorofyl' },
+              { q: 'Ktorý severoamerický ihličnan patrí medzi najvyššie žijúce stromy na celej planéte?', a: 'Sekvoja vždyzelená (Hyperion)' }
+            ],
+            'Vesmírne telesá': [
+              { q: 'Ktorý veľký ľadový mesiac obiehajúci okolo Jupitera je najväčším mesiacom slnečnej sústavy?', a: 'Ganymedes' },
+              { q: 'Ako sa nazýva vzdialený pás ľadových telies ležiaci za obežnou dráhou planéty Neptún?', a: 'Kuiperov pás' }
+            ],
+            'Lekárstvo': [
+              { q: 'Ktorá žľaza ľudského tela produkuje životne dôležitý hormón inzulín?', a: 'Podžalúdková žľaza (pankreas)' },
+              { q: 'Ktorá krvná skupina sa označuje ako univerzálny darca červených krviniek?', a: '0 negatív (0−)' }
+            ],
+            'Geológia': [
+              { q: 'Ktorý mäkký minerál má najnižší stupeň tvrdosti 1 na Mohsovej stupnici?', a: 'Mastenec' },
+              { q: 'Ako sa nazýva skupina vyvretých hornín, ako napríklad žula, ktoré stuhli hlboko pod povrchom?', a: 'Hĺbinné vyvreté horniny' }
+            ],
+            'Matematika': [
+              { q: 'Aký je súčet všetkých štyroch vnútorných uhlov v ľubovoľnom rovinnom štvoruholníku?', a: '360°' },
+              { q: 'Ako sa nazýva slávna geometrická veta vyjadrujúca vzťah strán v pravouhlom trojuholníku a² + b² = c²?', a: 'Pytagorova veta' }
+            ],
+            'Energetika': [
+              { q: 'Ktorý štiepny izotop uránu sa najčastejšie využíva ako palivo v jadrových elektrárňach?', a: 'Urán-235 (²³⁵U)' },
+              { q: 'V ktorej jednotke energie sa domácnostiam najčastejšie fakturuje spotreba elektriny?', a: 'Kilowatthodina (kWh)' }
+            ]
+          },
+          round3: {
+            'Kvantová fyzika': [{ q: 'Ktorý rakúsky fyzik vymyslel slávny myšlienkový experiment s mačkou v uzavretej škatuli?', a: 'Erwin Schrödinger' }],
+            'Ekonomická história': [{ q: 'V ktorom roku došlo na newyorskej burze ku krachu známemu ako Čierny štvrtok?', a: '1929' }],
+            'Optika': [{ q: 'Ako sa nazýva optický jav, pri ktorom svetelný lúč mení svoj smer na rozhraní dvoch prostredí?', a: 'Lom svetla (refrakcia)' }],
+            'Meteorológia': [{ q: 'Ako sa volá atmosférický front, pri ktorom teplý vzduch nahrádza chladnejší vzduch?', a: 'Teplý front' }],
+            'Biotechnológia': [{ q: 'Aký názov má moderná metóda presného strihania a úpravy DNA s enzýmom Cas9?', a: 'CRISPR-Cas9' }],
+            'Vesmírne misie': [{ q: 'V ktorom roku úspešne odštartoval vesmírny teleskop Jamesa Webba?', a: '2021' }],
+            'Akustika': [{ q: 'Od akej frekvencie vyššie sa zvukové vlnenie označuje ako ultrazvuk?', a: 'Nad 20 000 Hz (20 kHz)' }],
+            'Termodynamika': [{ q: 'Ktorý základný fyzikálny zákon hovorí, že energia nevzniká ani nezaniká, iba sa premieňa?', a: 'Zákon zachovania energie' }],
+            'Geografia oceánov': [{ q: 'Aká je približná maximálna hĺbka najhlbšieho miesta v Mariánskej priekope?', a: 'Približne 10 984 metrov' }],
+            'Chémia polymérov': [{ q: 'Ako sa volá najbežnejší plast so skratkou PET používaný na výrobu nápojových fliaš?', a: 'Polyetyléntereftalát' }]
+          }
+        },
+        set13: {
+          name: 'Sada 13 – Film, hudba a literatúra',
+          round1: [
+            { q: 'Ktorý americký režisér nakrútil v roku 1994 oscarový film Pulp Fiction: Historky z podsvetia?', a: 'Quentin Tarantino' },
+            { q: 'Ako sa volá tajomný milionár a titulný hrdina románu F. Scotta Fitzgeralda z 20. rokov?', a: 'Jay Gatsby' },
+            { q: 'Ktorá legendárna britská rocková štvorica vydala v roku 1969 kultový album Abbey Road?', a: 'The Beatles' },
+            { q: 'V ktorom roku mal v USA premiéru prvý celovečerný zvukový film Jazzový spevák?', a: '1927' },
+            { q: 'Ktorý popredný predstaviteľ slovenského realizmu napísal román Dom v stráni?', a: 'Martin Kukučín' },
+            { q: 'Ktorý americký spisovateľ vytvoril fantasy knižnú sériu Pieseň ľadu a ohňa?', a: 'George R. R. Martin' },
+            { q: 'Ktorý český hudobný skladateľ skomponoval známu symfóniu Z Nového sveta?', a: 'Antonín Dvořák' },
+            { q: 'Ktorá americká herečka získala Oscara za hlavnú ženskú úlohu vo muzikáli La La Land?', a: 'Emma Stone' },
+            { q: 'Ako sa nazýva fiktívna čarodejnícka škola v svetoznámej sérii o Harrym Potterovi?', a: 'Rokfort (Hogwarts)' },
+            { q: 'Ktorý nórsky expresionistický maliar vytvoril ikonický obraz Výkrik z roku 1893?', a: 'Edvard Munch' },
+            { q: 'V ktorom meste na Francúzskej riviére sa od roku 1946 udeľuje filmová Zlatá palma?', a: 'Cannes' },
+            { q: 'Ktorý britský hudobník naspieval hit Space Oddity a preslávil sa ako Ziggy Stardust?', a: 'David Bowie' },
+            { q: 'Ktorý anglický dramatik napísal nesmrteľnú tragédiu dvoch veronských milencov Rómeo a Júlia?', a: 'William Shakespeare' },
+            { q: 'Ktorý japonský režisér zo štúdia Ghibli vytvoril oscarový animovaný film Cesta do fantázie?', a: 'Hajao Mijazaki' },
+            { q: 'Ako sa volá slávny fiktívny detektív z Baker Street 221B vytvorený Arthurom Conanom Doylom?', a: 'Sherlock Holmes' },
+            { q: 'Ktorá britská speváčka dobyla svetové hitparády v roku 2011 albumom 21 s hitom Rolling in the Deep?', a: 'Adele' },
+            { q: 'Ktorý hudobný žáner plný improvizácie sa zrodil na prelome 19. a 20. storočia v New Orleans?', a: 'Jazz' },
+            { q: 'Ktorý legendárny režisér nakrútil v roku 1968 vizionársku sci-fi snímku 2001: Vesmírna odysea?', a: 'Stanley Kubrick' },
+            { q: 'Akého pôvodu bol slávny klavírny virtuóz a romantický skladateľ Fryderyk Chopin?', a: 'Poľského' },
+            { q: 'Ktorý gotický hororový román od Mary Shelleyovej sa považuje za jedno z prvých diel sci-fi?', a: 'Frankenstein' }
+          ],
+          round2: {
+            'Klasická hudba': [
+              { q: 'Koľko klávesov dokopy obsahuje moderné koncertné krídlo?', a: '88 klávesov' },
+              { q: 'Ktorý rakúsky hudobný génius skomponoval operu Čarovná flauta?', a: 'Wolfgang Amadeus Mozart' }
+            ],
+            'Kukučie vajce': [
+              { q: 'Ktorý z týchto slávnych filmov nerežíroval Steven Spielberg: Čeľuste, Votrelec alebo Jurský park?', a: 'Votrelec (Ridley Scott)' },
+              { q: 'Ktorý z týchto spisovateľov nepatrí do ruskej literatúry: Lev Tolstoj, Franz Kafka alebo Anton Čechov?', a: 'Franz Kafka' }
+            ],
+            'Stalo sa v tom roku': [
+              { q: 'V ktorom roku vyšiel vo Veľkej Británii prvý diel knihy Harry Potter a Kameň mudrcov?', a: '1997' },
+              { q: 'V ktorom roku mala v kinách premiéru prvá časť trilógie Pán prsteňov: Spoločenstvo prsteňa?', a: '2001' }
+            ],
+            'Československý film': [
+              { q: 'Ktorý režisér natočil v roku 1999 obľúbenú českú komédiu Pelíšky?', a: 'Jan Hřebejk' },
+              { q: 'Ako sa volá legendárny zbojník z dvojdielneho historického filmu režiséra Paľa Bielika?', a: 'Juraj Jánošík' }
+            ],
+            'Rocková história': [
+              { q: 'Ktorý charizmatický spevák stál na čele legendárnej britskej skupiny Queen?', a: 'Freddie Mercury' },
+              { q: 'V ktorom americkom štáte sa v lete 1969 odohral pamätný hudobný festival Woodstock?', a: 'New York (obec Bethel)' }
+            ],
+            'Výtvarné umenie': [
+              { q: 'V ktorom španielskom meste sídli jedno z najslávnejších obrazových múzeí sveta Prado?', a: 'Madrid' },
+              { q: 'Ktorý holandský majster namaľoval portrét Dievča s perlovou náušnicou?', a: 'Johannes Vermeer' }
+            ],
+            'Slovenská literatúra': [
+              { q: 'Ktorá slovenská spisovateľka napísala lyrickú novelu Tri gaštanové kone?', a: 'Margita Figuli' },
+              { q: 'Ktorá slovenská autorka pre deti napísala obľúbenú knihu o dvojičkách Danka a Janka?', a: 'Mária Ďuríčková' }
+            ],
+            'Divadelné umenie': [
+              { q: 'Ako sa odborne nazýva úvodný výstup alebo reč herca na začiatku divadelnej hry?', a: 'Prológ' },
+              { q: 'V ktorom severotalianskom meste stojí svetoznámy operný dom Teatro alla Scala?', a: 'Miláno' }
+            ],
+            'Literárne ceny': [
+              { q: 'Za ktoré tri hlavné oblasti sa každoročne v USA udeľuje prestížna Pulitzerova cena?', a: 'Žurnalistika, literatúra a hudba' },
+              { q: 'Ktorá európska krajina udeľuje slávnu Bookerovu cenu za prózu písanú v angličtine?', a: 'Spojené kráľovstvo' }
+            ],
+            'Filmové série': [
+              { q: 'Koľko celovečerných častí tvorilo pôvodnú filmovú trilógiu Matrix?', a: '3 časti' },
+              { q: 'Ktorý britský herec stvárnil agenta Jamesa Bonda vo filme Casino Royale z roku 2006?', a: 'Daniel Craig' }
+            ]
+          },
+          round3: {
+            'Sochárstvo': [{ q: 'Ktorý francúzsky sochár je autorom celosvetovo známej bronzovej sochy Mysliteľ?', a: 'Auguste Rodin' }],
+            'Hudobná náuka': [{ q: 'Koľko rôznych tónov tvorí základnú diatonickú stupnicu bez opakovania oktávy?', a: '7 tónov' }],
+            'Fotografia': [{ q: 'Ako sa nazýva svetlocitlivý elektronický prvok v digitálnom fotoaparáte zachytávajúci obraz?', a: 'Obrazový snímač (CMOS / CCD)' }],
+            'Básnické formy': [{ q: 'Koľko presných veršov obsahuje tradičný shakespearovský alebo taliansky sonet?', a: '14 veršov' }],
+            'Muzikály': [{ q: 'Ktorý britský skladateľ skomponoval svetoznámy muzikál Fantóm opery?', a: 'Andrew Lloyd Webber' }],
+            'Mytológia v umení': [{ q: 'Kto v gréckej mytológii vyletel na krídlach z peria a vosku príliš blízko k Slnku?', a: 'Ikaros' }],
+            'Komiksy': [{ q: 'Aké je civilné meno miliardára z Gotham City, ktorý vystupuje ako Batman?', a: 'Bruce Wayne' }],
+            'Knihy 20. storočia': [{ q: 'Ktorý americký spisovateľ napísal dystopický román o pálení kníh 451 stupňov Fahrenheita?', a: 'Ray Bradbury' }],
+            'Národné kinematografie': [{ q: 'Ako sa nazýva obrovské centrum indickej filmovej produkcie v meste Bombaj?', a: 'Bollywood' }],
+            'Hudobné festivaly': [{ q: 'Na ktorom slovenskom letisku sa každoročne odohráva známy festival Pohoda?', a: 'Letisko Trenčín' }]
+          }
+        },
+        set14: {
+          name: 'Sada 14 – Šport, geografia a svet',
+          round1: [
+            { q: 'V ktorom roku sa v juhoamerickom Uruguaji konali historicky prvé MS vo futbale?', a: '1930' },
+            { q: 'Ktorá juhoamerická krajina vyhrala najviac titulov majstra sveta vo futbale v kategórii mužov?', a: 'Brazília (5 titulov)' },
+            { q: 'Aká je presná oficiálna dĺžka olympijského maratónskeho behu v kilometroch?', a: '42,195 km' },
+            { q: 'Ktorý španielsky tenista vyhral rekordných 14 titulov na antukovom grandslame Roland Garros?', a: 'Rafael Nadal' },
+            { q: 'V akej presnej výške nad podlahou je upevnená obruč basketbalového koša?', a: '3,05 metra' },
+            { q: 'Ktorá najdlhšia africká rieka preteká cez hlavné mesto Egypta, Káhiru?', a: 'Níl' },
+            { q: 'Ako sa volá najvyšší vrch pohoria Alpy na hranici medzi Francúzskom a Talianskom?', a: 'Mont Blanc (4 805–4 808 m n. m.)' },
+            { q: 'Ktorý severský ostrovný štát má za svoje hlavné mesto Reykjavík?', a: 'Island' },
+            { q: 'Aká je oficiálna mena v ázijskej Južnej Kórei?', a: 'Juhokórejský won (KRW)' },
+            { q: 'Ktorý morský prieliv oddeľuje ázijský kontinent od Severnej Ameriky?', a: 'Beringov prieliv' },
+            { q: 'V ktorom brazílskom meste stojí slávny futbalový štadión Maracanã?', a: 'Rio de Janeiro' },
+            { q: 'Koľko hráčov jedného tímu sa počas hry nachádza na ihrisku pri volejbale?', a: '6 hráčov' },
+            { q: 'Ktorý slovenský vodný slalomár získal zlatú medailu na OH 2008 v Pekingu v kategórii C1?', a: 'Michal Martikán' },
+            { q: 'Ako sa volá rozlohou najväčší ostrov ležiaci v Stredozemnom mori?', a: 'Sicília' },
+            { q: 'Ktorá púšť na severe Čile je dlhodobo najsuchším nepolárnym miestom na planéte?', a: 'Atacama' },
+            { q: 'Pri pobreží ktorého štátu sa tiahne najväčšia koralová sústava sveta Veľký bariérový útes?', a: 'Austrália' },
+            { q: 'Aký je medzinárodný trojpísmenový kód letiska M. R. Štefánika v Bratislave?', a: 'BTS' },
+            { q: 'Koľko minút trvá jedna tretina v hokejovom zápase v čistom hracom čase?', a: '20 minút' },
+            { q: 'Ktorý slávny futbalový veľkoklub sídli na štadióne Santiago Bernabéu v Madride?', a: 'Real Madrid' },
+            { q: 'Ako sa nazýva najväčšie sladkovodné jazero na svete podľa rozlohy v Severnej Amerike?', a: 'Horné jazero (Lake Superior)' }
+          ],
+          round2: {
+            'Olympijské dejiny': [
+              { q: 'V ktorom európskom hlavnom meste sa v roku 2024 konali letné olympijské hry?', a: 'Paríž' },
+              { q: 'Ktorých päť svetadielov symbolizuje päť prepletených olympijských kruhov?', a: 'Európa, Ázia, Afrika, Amerika, Austrália (Oceánia)' }
+            ],
+            'Kukučie vajce': [
+              { q: 'Ktorý z týchto štátov nepatrí do Európskej únie: Švajčiarsko, Švédsko alebo Fínsko?', a: 'Švajčiarsko' },
+              { q: 'Ktoré z týchto podujatí nepatrí medzi tenisové grandslamy: Wimbledon, Roland Garros alebo Tour de France?', a: 'Tour de France' }
+            ],
+            'Stalo sa v tom roku': [
+              { q: 'V ktorom roku sa v bosnianskom Sarajeve uskutočnili zimné olympijské hry?', a: '1984' },
+              { q: 'V ktorom roku sa Slovenská republika stala členom Európskej únie?', a: '2004' }
+            ],
+            'Európske rieky': [
+              { q: 'Cez koľko európskych štátov spolu preteká alebo tvorí hranicu rieka Dunaj?', a: '10 štátov' },
+              { q: 'Ktorá najdlhšia európska rieka ústi do Kaspického mora?', a: 'Volga' }
+            ],
+            'Hokejové kluby': [
+              { q: 'Ktorý tradičný americký klub NHL má v logu červené okrídlené koleso?', a: 'Detroit Red Wings' },
+              { q: 'V ktorom kanadskom meste sídli slávny hokejový klub Oilers?', a: 'Edmonton' }
+            ],
+            'Svetové meny': [
+              { q: 'Akou oficiálnou menou sa platí na celom území Turecka?', a: 'Turecká líra (TRY)' },
+              { q: 'Akou oficiálnou menou sa platí v najväčšej krajine Južnej Ameriky, Brazílii?', a: 'Brazílsky real (BRL)' }
+            ],
+            'Atletické disciplíny': [
+              { q: 'Koľko jednotlivých atletických disciplín absolvujú muži v náročnom desaťboji?', a: '10 disciplín' },
+              { q: 'Akú presnú hmotnosť má kovová guľa používaná pri vrhu guľou mužov v seniorskej kategórii?', a: '7,26 kg' }
+            ],
+            'Pohoria sveta': [
+              { q: 'Ktoré juhoamerické pohorie tvorí najdlhší pevninský horský reťazec na svete?', a: 'Andy' },
+              { q: 'Ako sa nazýva najvyšší vrch celej Afriky ležiaci v Tanzánii?', a: 'Kilimandžáro (Uhuru Peak)' }
+            ],
+            'Motoršport': [
+              { q: 'Ktorému rýchlemu talianskemu okruhu F1 sa hovorí Chrám rýchlosti?', a: 'Monza' },
+              { q: 'Ktorá talianska firma je výhradným dodávateľom pneumatík pre šampionát Formuly 1?', a: 'Pirelli' }
+            ],
+            'Štátne vlajky': [
+              { q: 'Ktorý ostrovný štát vo východnej Ázii má na vlajke červený kruh na bielom pozadí?', a: 'Japonsko' },
+              { q: 'Ktorá severoamerická krajina má v strede vlajky výrazný červený javorový list?', a: 'Kanada' }
+            ]
+          },
+          round3: {
+            'Futbalové trofeje': [{ q: 'Ako sa volá ocenenie časopisu France Football pre najlepšieho futbalistu sveta?', a: "Zlatá lopta (Ballon d'Or)" }],
+            'Zimné športy': [{ q: 'Ktoré dve lyžiarske disciplíny sa spájajú v olympijskej severskej kombinácii?', a: 'Skoky na lyžiach a beh na lyžiach' }],
+            'Šachová stratégia': [{ q: 'Ako sa nazýva jediný ťah v šachu, pri ktorom sa súčasne pohnú kráľ a veža?', a: 'Rošáda' }],
+            'Geografické extrémy': [{ q: 'Ktorý vodopád vo Venezuele je s výškou 979 metrov najvyšším vodopádom na svete?', a: 'Salto Ángel' }],
+            'Tenisové povrchy': [{ q: 'Na akom klasickom prírodnom povrchu sa hrá londýnsky grandslamový turnaj Wimbledon?', a: 'Na tráve' }],
+            'Vodné športy': [{ q: 'Aká je presná dĺžka plaveckého bazéna používaného na olympijských hrách?', a: '50 metrov' }],
+            'Bojové športy': [{ q: 'Koľko minút trvá jedno štandardné kolo v profesionálnom boxe mužov?', a: '3 minúty' }],
+            'Cestovanie': [{ q: 'V ktorom európskom hlavnom meste sa nachádza obrovské medzinárodné letisko Heathrow?', a: 'Londýn' }],
+            'Športová medicína': [{ q: 'Aká je známa štvorpísmenová skratka Svetovej antidopingovej agentúry?', a: 'WADA' }],
+            'Cyklistické klasiky': [{ q: 'Aký dres si oblieka najlepší vrchár na pretekoch Tour de France?', a: 'Biely s červenými bodkami (bodkovaný)' }]
+          }
+        }
+      };
+    }
+
+    function createEmptySetTemplate(name = 'Nová prázdna sada') {
+      const round2 = {};
+      const round3 = {};
+      for (let i = 1; i <= 10; i++) {
+        round2[`Téma ${i}`] = [{ q: '', a: '' }, { q: '', a: '' }];
+        round3[`Téma ${i}`] = [{ q: '', a: '' }];
+      }
+      return {
+        name,
+        round1: Array.from({ length: 20 }, () => ({ q: '', a: '' })),
+        round2,
+        round3
+      };
+    }
+
+    // =========================================================
+    // 2. STAV, SADY A SYNCHRONIZÁCIA
+    // =========================================================
+    const STORAGE_KEY = 'duel_state_v2';
+    const SETS_STORAGE_KEY = 'duel_sets_v2';
+    const CHANNEL_NAME = 'duel_sync_v2';
+    const channel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isAudienceWindow = urlParams.get('view') === 'audience' || window.location.hash === '#audience';
+
+    let soundEnabled = true;
+    let audioCtx = null;
+    let timerInterval = null;
+    let timerEndAt = null;
+    let historyStack = [];
+    let lastKnownUpdatedAt = 0;
+
+    const BET_PRESETS = [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 350];
+
+    function renderBetPresets() {
+      const container = document.getElementById('betPresetsContainer');
+      if (!container) return;
+      container.innerHTML = BET_PRESETS.map((amount) =>
+        `<button onclick="quickSetBet(${amount})" class="tabular-nums rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-300 hover:border-amber-400">${amount} €</button>`
+      ).join('') +
+        `<button onclick="quickSetBetAllIn()" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300 hover:bg-amber-500/25">All-in</button>`;
+    }
+
+    let questionSets = loadSetsFromStorage();
+
+    function loadSetsFromStorage() {
+      try {
+        const raw = localStorage.getItem(SETS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length >= 14) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return buildDefaultSets();
+    }
+
+    function saveSetsToStorage() {
+      try {
+        localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(questionSets));
+      } catch (e) {}
+    }
+
+    function createInitialState(startScore = 500, setKey = 'set1', timerLimit = 45) {
+      const safeLimit = Math.min(999, Math.max(1, parseInt(timerLimit, 10) || 45));
+      const validKey = questionSets[setKey] ? setKey : Object.keys(questionSets)[0];
+      const set = questionSets[validKey];
+      const firstQ = (set.round1 && set.round1[0]) || { q: 'Žiadne otázky.', a: '—' };
+      return {
+        round: 1,
+        activePlayer: 0,
+        activeSetKey: validKey,
+        players: [
+          { name: 'Martin', score: startScore, bet: 100, r1Answered: 0, timeLeft: safeLimit },
+          { name: 'Zuzana', score: startScore, bet: 100, r1Answered: 0, timeLeft: safeLimit }
+        ],
+        timerRunning: false,
+        currentTimerPreset: safeLimit,
+        r1Index: 0,
+        currentTopic: null,
+        currentQuestion: firstQ.q || 'Doplň otázku v editore.',
+        currentAnswer: firstQ.a || '—',
+        revealAnswer: true,
+        feedback: null,
+        usedRound2: {},
+        usedRound3: {},
+        updatedAt: Date.now()
+      };
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.players) && parsed.players.length === 2) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    let state = loadStateFromStorage() || createInitialState(500, 'set1', 45);
+    lastKnownUpdatedAt = state.updatedAt || 0;
+
+    function setToast(msg) {
+      const el = document.getElementById('statusToast');
+      if (el) el.textContent = msg;
+    }
+
+    function saveAndBroadcast() {
+      state.updatedAt = Date.now();
+      lastKnownUpdatedAt = state.updatedAt;
+      saveSetsToStorage();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (channel && !isAudienceWindow) {
+        channel.postMessage({ type: 'STATE_UPDATE', state, questionSets });
+      }
+    }
+
+    function requestSync() {
+      if (channel) {
+        channel.postMessage({ type: 'REQUEST_SYNC', at: Date.now() });
+      }
+      const latest = loadStateFromStorage();
+      if (latest) {
+        state = latest;
+        questionSets = loadSetsFromStorage();
+        render();
+      }
+    }
+
+    if (channel) {
+      channel.onmessage = (event) => {
+        const data = event.data;
+        if (!data) return;
+        if (data.type === 'REQUEST_SYNC' && !isAudienceWindow) {
+          channel.postMessage({ type: 'STATE_UPDATE', state, questionSets });
+        } else if (data.type === 'STATE_UPDATE' && isAudienceWindow) {
+          if (data.questionSets) questionSets = data.questionSets;
+          if (data.state) {
+            state = data.state;
+            lastKnownUpdatedAt = state.updatedAt || Date.now();
+            render();
+          }
+        }
+      };
+    }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === SETS_STORAGE_KEY && event.newValue) {
+        try {
+          questionSets = JSON.parse(event.newValue);
+          render();
+        } catch (e) {}
+      }
+      if (event.key === STORAGE_KEY && event.newValue) {
+        try {
+          const nextState = JSON.parse(event.newValue);
+          if (nextState && nextState.players) {
+            state = nextState;
+            lastKnownUpdatedAt = state.updatedAt || Date.now();
+            render();
+          }
+        } catch (e) {}
+      }
+    });
+
+    setInterval(() => {
+      const latestSets = loadSetsFromStorage();
+      if (JSON.stringify(latestSets) !== JSON.stringify(questionSets)) {
+        questionSets = latestSets;
+        render();
+      }
+      const latestState = loadStateFromStorage();
+      if (latestState && (latestState.updatedAt || 0) !== lastKnownUpdatedAt) {
+        state = latestState;
+        lastKnownUpdatedAt = state.updatedAt || Date.now();
+        render();
+      }
+    }, 500);
+
+    // =========================================================
+    // 3. ORCHESTRÁLNE FANFÁRY + ŠTÚDIOVÝ REVERB + VLASTNÉ MP3/WAV
+    // =========================================================
+    const SOUND_SLOTS = [
+      { key: 'intro', label: 'Úvod / Štart kola' },
+      { key: 'correct', label: 'Správna odpoveď' },
+      { key: 'wrong', label: 'Nesprávna odpoveď' },
+      { key: 'timeout', label: 'Vypršal čas' },
+      { key: 'tick', label: 'Tikot (posledné sekundy)' },
+      { key: 'click', label: 'Klik / Voľba témy' }
+    ];
+    const customAudioUrls = {};
+    let reverbBuffer = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+          reverbBuffer = createStudioReverbBuffer(audioCtx, 1.6, 2.8);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function createStudioReverbBuffer(ctx, duration = 1.6, decay = 2.6) {
+      const length = Math.floor(ctx.sampleRate * duration);
+      const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          const env = Math.pow(1 - i / length, decay);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+      }
+      return impulse;
+    }
+
+    function playBrassChord(ctx, freqs, startTime, duration, peakGain = 0.08, filterCutoff = 1500) {
+      const master = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterCutoff * 0.45, startTime);
+      filter.frequency.exponentialRampToValueAtTime(filterCutoff, startTime + Math.min(0.14, duration * 0.35));
+      filter.frequency.exponentialRampToValueAtTime(Math.max(260, filterCutoff * 0.35), startTime + duration);
+
+      master.gain.setValueAtTime(0.0001, startTime);
+      master.gain.linearRampToValueAtTime(peakGain, startTime + 0.055);
+      master.gain.setValueAtTime(peakGain * 0.85, startTime + duration * 0.65);
+      master.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      filter.connect(master);
+      master.connect(ctx.destination);
+
+      if (reverbBuffer) {
+        const convolver = ctx.createConvolver();
+        convolver.buffer = reverbBuffer;
+        const wetGain = ctx.createGain();
+        wetGain.gain.setValueAtTime(0.28, startTime);
+        master.connect(convolver);
+        convolver.connect(wetGain);
+        wetGain.connect(ctx.destination);
+      }
+
+      freqs.forEach((freq) => {
+        [-6, 0, 6].forEach((detuneCents, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = idx === 1 ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, startTime);
+          osc.detune.setValueAtTime(detuneCents, startTime);
+          const voiceGain = ctx.createGain();
+          voiceGain.gain.value = idx === 1 ? 0.55 : 0.25;
+          osc.connect(voiceGain);
+          voiceGain.connect(filter);
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.05);
+        });
+      });
+    }
+
+    function playSound(type) {
+      if (!soundEnabled || isAudienceWindow) return;
+      try {
+        if (customAudioUrls[type]) {
+          const audio = new Audio(customAudioUrls[type]);
+          audio.volume = 0.9;
+          audio.play().catch(() => {});
+          return;
+        }
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'intro') {
+          playBrassChord(ctx, [261.63, 392.0], now, 0.35, 0.06, 1100);
+          playBrassChord(ctx, [329.63, 523.25, 659.25], now + 0.24, 0.85, 0.085, 1900);
+        } else if (type === 'correct') {
+          playBrassChord(ctx, [523.25, 659.25], now, 0.28, 0.065, 1600);
+          playBrassChord(ctx, [523.25, 659.25, 783.99, 1046.5], now + 0.14, 0.72, 0.085, 2200);
+        } else if (type === 'wrong') {
+          playBrassChord(ctx, [233.08, 277.18], now, 0.36, 0.065, 720);
+          playBrassChord(ctx, [196.0, 233.08], now + 0.22, 0.52, 0.06, 560);
+        } else if (type === 'timeout') {
+          playBrassChord(ctx, [349.23, 440.0], now, 0.28, 0.06, 950);
+          playBrassChord(ctx, [293.66, 369.99], now + 0.26, 0.65, 0.065, 780);
+        } else if (type === 'tick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else {
+          playBrassChord(ctx, [440.0], now, 0.14, 0.035, 1200);
+        }
+      } catch (e) {}
+    }
+
+    function openAudioModal() {
+      renderAudioSlots();
+      document.getElementById('audioModal').classList.remove('hidden');
+      document.getElementById('audioModal').classList.add('flex');
+    }
+
+    function closeAudioModal() {
+      document.getElementById('audioModal').classList.add('hidden');
+      document.getElementById('audioModal').classList.remove('flex');
+    }
+
+    function renderAudioSlots() {
+      const container = document.getElementById('audioSlotsList');
+      if (!container) return;
+      container.innerHTML = SOUND_SLOTS.map((slot) => {
+        const hasCustom = Boolean(customAudioUrls[slot.key]);
+        return `<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700/70 bg-slate-900/70 p-3">
+          <div>
+            <div class="text-sm font-bold text-white">${slot.label}</div>
+            <div class="text-[11px] ${hasCustom ? 'text-emerald-300' : 'text-slate-400'}">
+              ${hasCustom ? 'Používa sa vlastný MP3/WAV súbor' : 'Štúdiová orchestrálna syntéza'}
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="playSound('${slot.key}')" class="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25">▶ Test</button>
+            <label class="cursor-pointer rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25">
+              Nahrať
+              <input type="file" accept="audio/*" class="hidden" onchange="handleAudioUpload('${slot.key}', event)" />
+            </label>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function handleAudioUpload(key, event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (customAudioUrls[key]) URL.revokeObjectURL(customAudioUrls[key]);
+      customAudioUrls[key] = URL.createObjectURL(file);
+      renderAudioSlots();
+      playSound(key);
+      event.target.value = '';
+    }
+
+    function clearCustomAudio() {
+      Object.keys(customAudioUrls).forEach((k) => {
+        URL.revokeObjectURL(customAudioUrls[k]);
+        delete customAudioUrls[k];
+      });
+      renderAudioSlots();
+      playSound('intro');
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'Zvuk' : 'Stlmené';
+    }
+
+    // =========================================================
+    // 4. HISTÓRIA A OVLÁDANIE HRY
+    // =========================================================
+    function pushHistory() {
+      historyStack.push(JSON.stringify(state));
+      if (historyStack.length > 25) historyStack.shift();
+      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+    }
+
+    function undoLastAction() {
+      if (historyStack.length === 0) return;
+      stopTimerInternal();
+      state = JSON.parse(historyStack.pop());
+      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function setRound(roundNum) {
+      pushHistory();
+      stopTimerInternal();
+      state.round = roundNum;
+      state.currentTopic = null;
+      state.feedback = null;
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      if (roundNum === 1) {
+        const qObj = (set.round1 && set.round1[state.r1Index % set.round1.length]) || { q: 'Žiadne otázky.', a: '—' };
+        state.currentQuestion = qObj.q || 'Doplň otázku v editore.';
+        state.currentAnswer = qObj.a || '—';
+      } else {
+        state.currentQuestion = `Vyber tému pre ${roundNum}. kolo.`;
+        state.currentAnswer = '—';
+      }
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function selectActivePlayer(idx) {
+      if (isAudienceWindow) return;
+      state.activePlayer = idx;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function switchActivePlayer() {
+      state.activePlayer = state.activePlayer === 0 ? 1 : 0;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function updatePlayerName(idx, val) {
+      state.players[idx].name = val.trim() || `Súťažiaci ${idx + 1}`;
+      render();
+      saveAndBroadcast();
+    }
+
+    function adjustPlayerScore(idx, delta) {
+      pushHistory();
+      state.players[idx].score += delta;
+      playSound(delta >= 0 ? 'correct' : 'wrong');
+      render();
+      saveAndBroadcast();
+    }
+
+    function updateBetFromInput(val) {
+      state.players[state.activePlayer].bet = Math.max(0, parseInt(val, 10) || 0);
+      render();
+      saveAndBroadcast();
+    }
+
+    function quickSetBet(amount) {
+      state.players[state.activePlayer].bet = amount;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function quickSetBetAllIn() {
+      state.players[state.activePlayer].bet = Math.max(0, state.players[state.activePlayer].score);
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function sendHintToAudience() {
+      const ans = (state.currentAnswer || '').trim();
+      const hint = ans && ans !== '—' ? `Začína na „${ans.charAt(0).toUpperCase()}“ (${ans.length} znakov)` : 'Indícia nie je k dispozícii.';
+      state.feedback = { text: `💡 Indícia: ${hint}`, type: 'info' };
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function judgeAnswer(isCorrect) {
+      pushHistory();
+      const p = state.players[state.activePlayer];
+      const bet = Math.max(0, Number(p.bet) || 0);
+      if (isCorrect) {
+        p.score += bet;
+        state.feedback = { text: `✓ SPRÁVNE! ${p.name} získava +${bet} €`, type: 'correct' };
+        playSound('correct');
+      } else {
+        p.score -= bet;
+        state.feedback = { text: `✕ NESPRÁVNE! ${p.name} stráca -${bet} €`, type: 'wrong' };
+        playSound('wrong');
+      }
+      if (state.round === 1 && p.r1Answered < 10) p.r1Answered += 1;
+
+      const resetLimit = state.currentTimerPreset || 45;
+      p.timeLeft = resetLimit;
+      stopTimerInternal();
+      render();
+      saveAndBroadcast();
+    }
+
+    function nextQuestion() {
+      pushHistory();
+      stopTimerInternal();
+      state.feedback = null;
+      const resetLimit = state.currentTimerPreset || 45;
+      state.players[state.activePlayer].timeLeft = resetLimit;
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      if (state.round === 1) {
+        const list = set.round1 || [];
+        if (list.length > 0) {
+          state.r1Index = (state.r1Index + 1) % list.length;
+          state.currentQuestion = list[state.r1Index].q || 'Doplň otázku v editore.';
+          state.currentAnswer = list[state.r1Index].a || '—';
+        }
+        state.currentTopic = null;
+      } else {
+        state.currentQuestion = `Vyber ďalšiu tému pre ${state.round}. kolo.`;
+        state.currentAnswer = '—';
+        state.currentTopic = null;
+      }
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+
+    // Každý súťažiaci má v 1. kole vlastných 10 unikátnych otázok:
+    // Hráč 1 (index 0): otázky 1–10 (indexy 0..9)
+    // Hráč 2 (index 1): otázky 11–20 (indexy 10..19)
+    let round1Queues = [[], []];
+    let round1QueuePos = [0, 0];
+
+    function ensureRound1Queues() {
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      const total = (set && set.round1) ? set.round1.length : 20;
+      const half = Math.min(10, Math.floor(total / 2));
+      const p1Expected = Array.from({ length: half }, (_, i) => i);
+      const p2Expected = Array.from({ length: Math.min(10, total - half) }, (_, i) => half + i);
+      if (round1Queues[0].length === 0 && round1Queues[1].length === 0) {
+        round1Queues[0] = p1Expected;
+        round1Queues[1] = p2Expected;
+        round1QueuePos = [0, 0];
+      }
+    }
+
+    function resetRound1Queues() {
+      round1Queues = [[], []];
+      round1QueuePos = [0, 0];
+      ensureRound1Queues();
+    }
+
+    function loadCurrentRound1Question(playerIdx) {
+      ensureRound1Queues();
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      const qList = round1Queues[playerIdx] || [];
+      if (!qList.length) {
+        state.currentQuestion = `Všetkých 10 otázok pre ${state.players[playerIdx].name} v 1. kole je zodpovedaných.`;
+        state.currentAnswer = '—';
+        return;
+      }
+      const pos = round1QueuePos[playerIdx] % qList.length;
+      const idx = qList[pos];
+      state.r1Index = idx;
+      if (set && set.round1 && set.round1[idx]) {
+        state.currentQuestion = set.round1[idx].q || 'Doplň otázku v editore.';
+        state.currentAnswer = set.round1[idx].a || '—';
+      }
+    }
+
+    function startRound1Continuous() {
+      pushHistory();
+      state.round = 1;
+      state.currentTopic = null;
+      state.feedback = null;
+      state.currentTimerPreset = 60;
+      const pIdx = state.activePlayer;
+      state.players[pIdx].timeLeft = 60;
+      ensureRound1Queues();
+      loadCurrentRound1Question(pIdx);
+      playSound('intro');
+      startTimerInternal();
+      render();
+      saveAndBroadcast();
+    }
+
+    function judgeRound1(isCorrect) {
+      pushHistory();
+      const pIdx = state.activePlayer;
+      const p = state.players[pIdx];
+      ensureRound1Queues();
+      if (isCorrect) {
+        p.score += 30;
+        state.feedback = { text: `✓ +30 € pre ${p.name}`, type: 'correct' };
+        playSound('correct');
+      } else {
+        state.feedback = { text: `0 € (${p.name})`, type: 'wrong' };
+        playSound('wrong');
+      }
+      if (p.r1Answered < 10) p.r1Answered += 1;
+
+      const qList = round1Queues[pIdx];
+      if (qList.length > 0) {
+        const pos = round1QueuePos[pIdx] % qList.length;
+        qList.splice(pos, 1);
+        if (round1QueuePos[pIdx] >= qList.length) round1QueuePos[pIdx] = 0;
+      }
+
+      if (qList.length === 0) {
+        stopTimerInternal();
+        state.feedback = { text: `🏁 ${p.name} dokončil všetkých 10 otázok v 1. kole!`, type: 'info' };
+        state.currentQuestion = `Všetkých 10 otázok pre ${p.name} je zodpovedaných. Prepni na druhého súťažiaceho alebo na 2. kolo.`;
+        state.currentAnswer = '—';
+      } else {
+        loadCurrentRound1Question(pIdx);
+      }
+      render();
+      saveAndBroadcast();
+    }
+
+    function skipRound1ToEnd() {
+      pushHistory();
+      const pIdx = state.activePlayer;
+      ensureRound1Queues();
+      const qList = round1Queues[pIdx];
+      if (qList.length > 1) {
+        const pos = round1QueuePos[pIdx] % qList.length;
+        const currentIdx = qList.splice(pos, 1)[0];
+        qList.push(currentIdx);
+        if (round1QueuePos[pIdx] >= qList.length) round1QueuePos[pIdx] = 0;
+        loadCurrentRound1Question(pIdx);
+      }
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function selectTopic(topicName) {
+      if (isAudienceWindow) return;
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      const isR2 = state.round === 2;
+      const pool = isR2 ? (set.round2[topicName] || []) : (set.round3[topicName] || []);
+      const usedMap = isR2 ? state.usedRound2 : state.usedRound3;
+      const usedList = usedMap[topicName] || [];
+      const nextIdx = usedList.length;
+      if (nextIdx >= pool.length) return;
+
+      pushHistory();
+      usedList.push(nextIdx);
+      usedMap[topicName] = usedList;
+      state.currentTopic = topicName;
+      state.currentQuestion = pool[nextIdx].q || 'Doplň otázku v editore.';
+      state.currentAnswer = pool[nextIdx].a || '—';
+      state.feedback = null;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function toggleRevealAnswer() {
+      state.revealAnswer = !state.revealAnswer;
+      render();
+    }
+
+    // =========================================================
+    // 5. ČASOVAČ
+    // =========================================================
+    function setTimerPreset(seconds) {
+      const safeSeconds = Math.min(999, Math.max(1, parseInt(seconds, 10) || 45));
+      stopTimerInternal();
+      state.currentTimerPreset = safeSeconds;
+      const applyBoth = document.getElementById('applyLimitToBothCheckbox')?.checked;
+      if (applyBoth) {
+        state.players[0].timeLeft = safeSeconds;
+        state.players[1].timeLeft = safeSeconds;
+      } else {
+        state.players[state.activePlayer].timeLeft = safeSeconds;
+      }
+      const input = document.getElementById('customTimerInput');
+      if (input) input.value = safeSeconds;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function applyCustomTimerLimit() {
+      const input = document.getElementById('customTimerInput');
+      if (!input) return;
+      const raw = parseInt(input.value, 10);
+      const safeSeconds = Number.isFinite(raw) ? Math.min(999, Math.max(1, raw)) : 45;
+      input.value = safeSeconds;
+      setTimerPreset(safeSeconds);
+    }
+
+    function resetCurrentTimer() {
+      stopTimerInternal();
+      state.players[state.activePlayer].timeLeft = state.currentTimerPreset;
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    function toggleTimer() {
+      if (state.timerRunning) stopTimerInternal();
+      else startTimerInternal();
+      render();
+      saveAndBroadcast();
+    }
+
+    function startTimerInternal() {
+      if (timerInterval) clearInterval(timerInterval);
+      state.timerRunning = true;
+      const p = state.players[state.activePlayer];
+      timerEndAt = Date.now() + Math.max(0, Number(p.timeLeft) || 0) * 1000;
+      timerInterval = setInterval(() => {
+        const activeP = state.players[state.activePlayer];
+        const remaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+        if (remaining > 0) {
+          if (remaining !== activeP.timeLeft) {
+            activeP.timeLeft = remaining;
+            if (remaining <= 5) playSound('tick');
+            render();
+            saveAndBroadcast();
+          }
+        } else {
+          activeP.timeLeft = 0;
+          stopTimerInternal();
+          state.feedback = { text: `⏰ Čas vypršal pre: ${activeP.name}`, type: 'wrong' };
+          playSound('timeout');
+          render();
+          saveAndBroadcast();
+        }
+      }, 250);
+    }
+
+    function stopTimerInternal() {
+      state.timerRunning = false;
+      timerEndAt = null;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    // =========================================================
+    // 6. DIVÁCKY POHĽAD A OTVORENIE OKNA
+    // =========================================================
+    function toggleViewMode() {
+      document.body.classList.toggle('audience-mode');
+      const isAud = document.body.classList.contains('audience-mode');
+      document.getElementById('viewModeLabel').textContent = isAud ? 'Moderátor mód' : 'Divácky mód';
+      render();
+    }
+
+    function openAudienceWindow() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('view', 'audience');
+      const win = window.open(url.toString(), 'duel_audience_window', 'width=1280,height=720,menubar=no,toolbar=no');
+      if (!win) {
+        window.open(url.toString(), '_blank');
+        setToast('Pop-up bol zablokovaný – otvorená nová karta s diváckym pohľadom.');
+      }
+      saveAndBroadcast();
+    }
+
+    // =========================================================
+    // 7. RESET HRY
+    // =========================================================
+    function populateSetSelects() {
+      const options = Object.entries(questionSets)
+        .map(([key, s]) => `<option value="${key}">${s.name || key}</option>`)
+        .join('');
+      const edSel = document.getElementById('editorSetSelect');
+      const rsSel = document.getElementById('resetSetSelect');
+      if (edSel) {
+        edSel.innerHTML = options;
+        edSel.value = state.activeSetKey;
+      }
+      if (rsSel) {
+        rsSel.innerHTML = options;
+        rsSel.value = state.activeSetKey;
+      }
+    }
+
+    function openResetModal() {
+      populateSetSelects();
+      document.getElementById('resetTimerInput').value = state.currentTimerPreset || 45;
+      document.getElementById('resetModal').classList.remove('hidden');
+      document.getElementById('resetModal').classList.add('flex');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+      document.getElementById('resetModal').classList.remove('flex');
+    }
+
+    function confirmResetGame() {
+      stopTimerInternal();
+      const scoreRadio = document.querySelector('input[name="resetStartScore"]:checked');
+      const startScore = scoreRadio ? parseInt(scoreRadio.value, 10) : 500;
+      const setKey = document.getElementById('resetSetSelect').value;
+      const timerLimit = parseInt(document.getElementById('resetTimerInput').value, 10) || 45;
+      const p1Name = state.players[0].name;
+      const p2Name = state.players[1].name;
+
+      state = createInitialState(startScore, setKey, timerLimit);
+      state.players[0].name = p1Name;
+      state.players[1].name = p2Name;
+      historyStack = [];
+      document.getElementById('btnUndo').disabled = true;
+
+      closeResetModal();
+      playSound('click');
+      render();
+      saveAndBroadcast();
+    }
+
+    // =========================================================
+    // 8. SPRÁVA SÁD, NOVÁ PRÁZDNA SADA A JSON IMPORT/EXPORT
+    // =========================================================
+    function openEditorModal() {
+      populateSetSelects();
+      renderEditorList();
+      document.getElementById('editorModal').classList.remove('hidden');
+      document.getElementById('editorModal').classList.add('flex');
+    }
+
+    function closeEditorModal() {
+      document.getElementById('editorModal').classList.add('hidden');
+      document.getElementById('editorModal').classList.remove('flex');
+    }
+
+    function createEmptyQuestionSet() {
+      const idx = Object.keys(questionSets).length + 1;
+      const key = `custom_${Date.now()}`;
+      questionSets[key] = createEmptySetTemplate(`Nová prázdna sada ${idx}`);
+      state.activeSetKey = key;
+      state.r1Index = 0;
+      state.usedRound2 = {};
+      state.usedRound3 = {};
+      state.currentTopic = null;
+      state.currentQuestion = 'Doplň otázku v editore.';
+      state.currentAnswer = '—';
+      populateSetSelects();
+      renderEditorList();
+      render();
+      saveAndBroadcast();
+      setToast(`Vytvorená ${questionSets[key].name}.`);
+    }
+
+    function switchQuestionSet(setKey) {
+      if (!questionSets[setKey]) return;
+      state.activeSetKey = setKey;
+      state.r1Index = 0;
+      state.usedRound2 = {};
+      state.usedRound3 = {};
+      state.currentTopic = null;
+      const firstQ = (questionSets[setKey].round1 && questionSets[setKey].round1[0]) || { q: 'Doplň otázku v editore.', a: '—' };
+      state.currentQuestion = firstQ.q || 'Doplň otázku v editore.';
+      state.currentAnswer = firstQ.a || '—';
+      populateSetSelects();
+      renderEditorList();
+      render();
+      saveAndBroadcast();
+    }
+
+    function addNewQuestion() {
+      const round = document.getElementById('newQRound').value;
+      const topic = document.getElementById('newQTopic').value.trim() || 'Všeobecné';
+      const q = document.getElementById('newQText').value.trim();
+      const a = document.getElementById('newQAnswer').value.trim();
+      if (!q || !a) return;
+
+      const set = questionSets[state.activeSetKey];
+      if (round === '1') set.round1.push({ q, a });
+      else if (round === '2') {
+        if (!set.round2[topic]) set.round2[topic] = [];
+        set.round2[topic].push({ q, a });
+      } else {
+        if (!set.round3[topic]) set.round3[topic] = [];
+        set.round3[topic].push({ q, a });
+      }
+      document.getElementById('newQText').value = '';
+      document.getElementById('newQAnswer').value = '';
+      renderEditorList();
+      render();
+      saveAndBroadcast();
+    }
+
+    function normalizeImportedSet(rawSet, fallbackName) {
+      const round1 = Array.isArray(rawSet.round1)
+        ? rawSet.round1.map((item) => ({
+            q: String(item.q ?? item.question ?? ''),
+            a: String(item.a ?? item.answer ?? '')
+          }))
+        : [];
+
+      const round2 = {};
+      if (rawSet.round2 && Array.isArray(rawSet.round2.topics)) {
+        rawSet.round2.topics.forEach((t) => {
+          const tName = t.topic || 'Téma';
+          round2[tName] = (t.questions || []).map((item) => ({
+            q: String(item.q ?? item.question ?? ''),
+            a: String(item.a ?? item.answer ?? '')
+          }));
+        });
+      } else if (rawSet.round2 && typeof rawSet.round2 === 'object') {
+        Object.entries(rawSet.round2).forEach(([tName, list]) => {
+          round2[tName] = Array.isArray(list)
+            ? list.map((item) => ({ q: String(item.q ?? item.question ?? ''), a: String(item.a ?? item.answer ?? '') }))
+            : [];
+        });
+      }
+
+      const round3 = {};
+      if (rawSet.round3 && Array.isArray(rawSet.round3.topics)) {
+        rawSet.round3.topics.forEach((t) => {
+          const tName = t.topic || 'Téma';
+          if (Array.isArray(t.questions)) {
+            round3[tName] = t.questions.map((item) => ({
+              q: String(item.q ?? item.question ?? ''),
+              a: String(item.a ?? item.answer ?? '')
+            }));
+          } else {
+            round3[tName] = [{ q: String(t.q ?? t.question ?? ''), a: String(t.a ?? t.answer ?? '') }];
+          }
+        });
+      } else if (rawSet.round3 && typeof rawSet.round3 === 'object') {
+        Object.entries(rawSet.round3).forEach(([tName, list]) => {
+          round3[tName] = Array.isArray(list)
+            ? list.map((item) => ({ q: String(item.q ?? item.question ?? ''), a: String(item.a ?? item.answer ?? '') }))
+            : [];
+        });
+      }
+
+      return {
+        name: rawSet.name || fallbackName || 'Importovaná sada',
+        round1,
+        round2,
+        round3
+      };
+    }
+
+    function importQuestionsJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.sets)) {
+            let lastKey = state.activeSetKey;
+            parsed.sets.forEach((rawSet, i) => {
+              const key = `imported_${Date.now()}_${i}`;
+              questionSets[key] = normalizeImportedSet(rawSet, `Importovaná sada ${i + 1}`);
+              lastKey = key;
+            });
+            switchQuestionSet(lastKey);
+            setToast(`Importovaných sád: ${parsed.sets.length}.`);
+          } else {
+            const key = `imported_${Date.now()}`;
+            questionSets[key] = normalizeImportedSet(parsed, file.name.replace(/\.json$/i, ''));
+            switchQuestionSet(key);
+            setToast(`Importovaná sada: ${questionSets[key].name}.`);
+          }
+        } catch (err) {
+          setToast('Chyba pri importe JSON súboru.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function downloadJSON(filename, obj) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCurrentSetJSON() {
+      const set = questionSets[state.activeSetKey];
+      downloadJSON(`duel_${state.activeSetKey}.json`, set);
+    }
+
+    function exportAllSetsJSON() {
+      downloadJSON('duel_14_sad.json', { game: 'DUEL', sets: Object.values(questionSets) });
+    }
+
+    function renderEditorList() {
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      const container = document.getElementById('editorList');
+      let html = '';
+      let total = 0;
+
+      (set.round1 || []).forEach((item, idx) => {
+        total++;
+        html += `<div class="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3 text-xs">
+          <div class="mb-1 font-bold text-sky-300">1. kolo • Otázka ${idx + 1}</div>
+          <div class="text-slate-100">${item.q || '—'}</div>
+          <div class="mt-1 font-semibold text-emerald-300">Odpoveď: ${item.a || '—'}</div>
+        </div>`;
+      });
+
+      Object.entries(set.round2 || {}).forEach(([topic, list]) => {
+        (list || []).forEach((item) => {
+          total++;
+          html += `<div class="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3 text-xs">
+            <div class="mb-1 font-bold text-purple-300">2. kolo • ${topic}</div>
+            <div class="text-slate-100">${item.q || '—'}</div>
+            <div class="mt-1 font-semibold text-emerald-300">Odpoveď: ${item.a || '—'}</div>
+          </div>`;
+        });
+      });
+
+      Object.entries(set.round3 || {}).forEach(([topic, list]) => {
+        (list || []).forEach((item) => {
+          total++;
+          html += `<div class="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3 text-xs">
+            <div class="mb-1 font-bold text-amber-300">3. kolo • ${topic}</div>
+            <div class="text-slate-100">${item.q || '—'}</div>
+            <div class="mt-1 font-semibold text-emerald-300">Odpoveď: ${item.a || '—'}</div>
+          </div>`;
+        });
+      });
+
+      document.getElementById('editorQuestionCount').textContent = `Spolu: ${total} otázok`;
+      container.innerHTML = html;
+    }
+
+    // =========================================================
+    // 9. RENDEROVANIE
+    // =========================================================
+    function render() {
+      const set = questionSets[state.activeSetKey] || Object.values(questionSets)[0];
+      const isAud = document.body.classList.contains('audience-mode');
+      const activeP = state.players[state.activePlayer];
+
+      document.getElementById('roundBadgeHeader').textContent = `${state.round}. kolo`;
+      const r1Bar = document.getElementById('round1ModBar');
+      if (r1Bar) r1Bar.classList.toggle('hidden', state.round !== 1 || isAud);
+      document.getElementById('setNameHeader').textContent = set ? set.name : 'DUEL';
+
+      [1, 2, 3].forEach((r) => {
+        const btn = document.getElementById(`tabRound${r}`);
+        if (!btn) return;
+        btn.className = state.round === r
+          ? 'rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-sky-900/30 transition sm:text-sm'
+          : 'rounded-xl border border-slate-700/70 bg-slate-900/60 px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-500 sm:text-sm';
+      });
+
+      state.players.forEach((p, idx) => {
+        const num = idx + 1;
+        const card = document.getElementById(`cardP${num}`);
+        const activeBadge = document.getElementById(`badgeActiveP${num}`);
+        if (idx === state.activePlayer) {
+          card.classList.add('studio-card-active');
+          activeBadge.classList.remove('hidden');
+        } else {
+          card.classList.remove('studio-card-active');
+          activeBadge.classList.add('hidden');
+        }
+
+        document.getElementById(`nameP${num}`).value = p.name;
+        document.getElementById(`nameP${num}View`).textContent = p.name;
+        document.getElementById(`nameP${num}View`).classList.toggle('hidden', !isAud);
+        document.getElementById(`scoreP${num}`).textContent = `${p.score} €`;
+        document.getElementById(`r1CountP${num}`).textContent = `1. kolo: ${p.r1Answered} / 10 otázok`;
+        document.getElementById(`timerP${num}`).textContent = `${p.timeLeft} s`;
+        document.getElementById(`betBadgeP${num}`).textContent = `${p.bet} €`;
+      });
+
+      document.getElementById('questionTopicBadge').textContent = state.currentTopic
+        ? `${state.round}. kolo • ${state.currentTopic}`
+        : `${state.round}. kolo • ${state.round === 1 ? 'Rýchla hra' : 'Výber témy'}`;
+      document.getElementById('questionNumberBadge').textContent = state.round === 1
+        ? `${activeP.name}: ${Math.min(10, (activeP.r1Answered || 0) + 1)} / 10 (sada #${(state.r1Index || 0) + 1})`
+        : `${state.round}. kolo`;
+      document.getElementById('questionText').textContent = state.currentQuestion;
+      document.getElementById('answerText').textContent = state.revealAnswer ? state.currentAnswer : '••••••••••';
+      document.getElementById('revealBtnText').textContent = state.revealAnswer ? 'Skryť' : 'Zobraziť';
+
+      document.getElementById('mainTimerDisplay').textContent = activeP.timeLeft;
+      const customTimerInput = document.getElementById('customTimerInput');
+      if (customTimerInput && document.activeElement !== customTimerInput) {
+        customTimerInput.value = state.currentTimerPreset || activeP.timeLeft;
+      }
+
+      const btnTimer = document.getElementById('btnStartPauseTimer');
+      if (btnTimer) {
+        btnTimer.textContent = state.timerRunning ? '⏸ Pozastaviť' : '▶ Spustiť';
+        btnTimer.className = state.timerRunning
+          ? 'rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-amber-900/30 transition hover:brightness-110'
+          : 'rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-sky-900/30 transition hover:brightness-110';
+      }
+
+      document.getElementById('activePlayerLabel').textContent = activeP.name;
+      const betInput = document.getElementById('betInput');
+      if (betInput && document.activeElement !== betInput) betInput.value = activeP.bet;
+      const betSelect = document.getElementById('betSelect');
+      if (betSelect && BET_PRESETS.includes(Number(activeP.bet))) {
+        betSelect.value = String(activeP.bet);
+      }
+
+      const fb = document.getElementById('feedbackBanner');
+      if (state.feedback) {
+        fb.classList.remove('hidden');
+        fb.textContent = state.feedback.text;
+        if (state.feedback.type === 'correct') {
+          fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-center text-sm font-bold text-emerald-200';
+        } else if (state.feedback.type === 'info') {
+          fb.className = 'mt-4 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-center text-sm font-bold text-amber-200';
+        } else {
+          fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-center text-sm font-bold text-rose-200';
+        }
+      } else {
+        fb.classList.add('hidden');
+      }
+
+      const topicsSection = document.getElementById('topicsSection');
+      if (set && (state.round === 2 || state.round === 3)) {
+        topicsSection.classList.remove('hidden');
+        const isR2 = state.round === 2;
+        document.getElementById('topicsTitle').textContent = isR2 ? 'Výber témy – 2. kolo (10 tém)' : 'Výber témy – 3. kolo (10 tém)';
+        document.getElementById('topicsSubtitle').textContent = isR2 ? 'V každej téme sú 2 otázky.' : 'V každej téme je 1 otázka.';
+        const poolObj = isR2 ? set.round2 : set.round3;
+        const usedMap = isR2 ? state.usedRound2 : state.usedRound3;
+        const grid = document.getElementById('topicsGrid');
+
+        grid.innerHTML = Object.keys(poolObj || {}).map((topic) => {
+          const total = (poolObj[topic] || []).length;
+          const used = (usedMap[topic] || []).length;
+          const remaining = Math.max(0, total - used);
+          const disabled = remaining === 0;
+          const isSelected = state.currentTopic === topic;
+          return `<button onclick="selectTopic('${topic.replace(/'/g, "\\'")}')" ${disabled ? 'disabled' : ''}
+            class="flex flex-col items-start justify-between rounded-xl border p-3.5 text-left transition ${
+              disabled
+                ? 'cursor-not-allowed border-slate-800 bg-slate-950/50 opacity-45'
+                : isSelected
+                  ? 'border-amber-400 bg-amber-500/15 shadow-[0_0_0_1px_rgba(251,191,36,0.35)]'
+                  : 'border-slate-700/80 bg-slate-900/70 hover:border-amber-400/60 hover:bg-slate-800/80'
+            }">
+            <span class="text-sm font-bold text-white">${topic}</span>
+            <span class="mt-1.5 text-xs font-semibold ${disabled ? 'text-slate-500' : isSelected ? 'text-amber-200' : 'text-amber-300'}">
+              ${disabled ? 'Vyčerpané' : isSelected ? `Aktívna • ${remaining}/${total}` : `Zostáva: ${remaining} / ${total}`}
+            </span>
+          </button>`;
+        }).join('');
+      } else {
+        topicsSection.classList.add('hidden');
+      }
+    }
+
+    // Inicializácia
+    renderBetPresets();
+    if (isAudienceWindow) {
+      document.body.classList.add('audience-mode');
+      document.getElementById('viewModeLabel').textContent = 'Moderátor mód';
+      requestSync();
+    } else {
+      saveAndBroadcast();
+    }
+    render();
+  </script>
+</body>
+</html>
